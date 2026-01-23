@@ -1,0 +1,9 @@
+Angle_ID,Name,Description,Guidelines
+deep_dive,Deep Dive,"Technical architecture analysis, detailed breakdown of a system or decision","Focus on architecture decisions and tradeoffs. Include specific metrics or benchmarks. Structure: Problem → Approach → Implementation → Results. Use technical terminology appropriate for senior engineers."
+story,Story,"Personal narrative, lessons from real experience","Share a real experience with vulnerability and insight. Structure: Situation → Challenge → Action → Learning. Make it relatable. End with actionable takeaway."
+framework,Framework,"Mental model, structured approach, repeatable process","Present a repeatable process or mental model. Use numbered steps or bullet points. Each step should be actionable. Include when to use and when not to use."
+progress_update,Progress Update,"Building in public, what shipped this week","Share concrete progress with metrics. What was built, what was learned, what is next. Be honest about challenges. Invite feedback or suggestions."
+strategic,Strategic,"Industry trends, data-backed predictions, market analysis","Data-backed insights about industry direction. Challenge conventional wisdom when appropriate. Connect to practical implications for the audience."
+data_driven,Data Driven,"Analytics-backed content, benchmarks, comparisons","Lead with numbers and data. Compare before/after or option A vs B. Source your data when possible. Draw clear conclusions from the data."
+hot_take,Hot Take,"Contrarian opinion, challenging popular beliefs","Challenge a popular belief with evidence. Be bold but respectful. Acknowledge counterarguments. Invite debate."
+tutorial,Tutorial,"Step-by-step guide, how-to content","Clear step-by-step instructions. Prerequisites stated upfront. Each step tested and verified. Include common pitfalls and how to avoid them."

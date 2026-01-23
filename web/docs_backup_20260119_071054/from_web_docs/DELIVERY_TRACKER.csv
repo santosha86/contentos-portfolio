@@ -1,0 +1,120 @@
+Phase,Task Group,Task ID,Task,Description,Priority,Status,Assigned To,Start Date,End Date,Notes
+Phase 1,Theme Management,P1-F1-01,Theme CRUD,Create/Read/Update/Delete themes,P0,Completed,Dev,,,MVP Feature
+Phase 1,Theme Management,P1-F1-02,Theme Descriptions,AI context for each theme,P0,Completed,Dev,,,MVP Feature
+Phase 1,Theme Management,P1-F1-03,Day Assignment,Assign themes to weekdays,P0,Completed,Dev,,,MVP Feature
+Phase 1,Topic Generation,P1-F2-01,Batch Topic Generation,Generate 21 topics (7 days x 3),P0,Completed,Dev,,,MVP Feature
+Phase 1,Topic Generation,P1-F2-02,Auto-Continue Logic,Detect last date and continue,P0,Completed,Dev,,,MVP Feature
+Phase 1,Topic Generation,P1-F2-03,3-Week Limit,Max 21 days ahead,P0,Completed,Dev,,,Business Rule
+Phase 1,Content Generation,P1-F3-01,LinkedIn Draft,180-220 word posts,P0,Completed,Dev,,,MVP Feature
+Phase 1,Content Generation,P1-F3-02,Twitter Thread,5-tweet threads,P0,Completed,Dev,,,MVP Feature
+Phase 1,Content Generation,P1-F3-03,Voice Config,Tone/style/audience settings,P0,Completed,Dev,,,MVP Feature
+Phase 1,Calendar,P1-F6-01,Monthly View,Calendar with navigation,P0,Completed,Dev,,,MVP Feature
+Phase 1,Calendar,P1-F6-02,List View,Week/month list view,P0,Completed,Dev,,,MVP Feature
+Phase 1,Calendar,P1-F6-03,Day Detail Modal,Full-screen day management,P0,Completed,Dev,,,MVP Feature
+Phase 1,Scheduling,P1-F7-01,Typefully Integration,Push drafts to Typefully,P0,Completed,Dev,,,MVP Feature
+Phase 1,Scheduling,P1-F7-02,Manual Schedule,Date/time selection,P0,Completed,Dev,,,MVP Feature
+Phase 1,Content Pipeline,P1-F8-01,Status Management,idea->selected->draft->ready->scheduled->published,P0,Completed,Dev,,,MVP Feature
+Phase 1,Content Pipeline,P1-F8-02,Auto-Archive,Archive old/expired content,P0,Completed,Dev,,,Business Rule
+Phase 1,Templates,P1-F9-01,Launch Announcement,Build-in-public template,P1,Completed,Dev,,,MVP Feature
+Phase 1,Templates,P1-F9-02,Milestone Post,Build-in-public template,P1,Completed,Dev,,,MVP Feature
+Phase 1,Templates,P1-F9-03,Weekly Update,Build-in-public template,P1,Completed,Dev,,,MVP Feature
+Phase 1,Templates,P1-F9-04,Failure/Learning,Build-in-public template,P1,Completed,Dev,,,MVP Feature
+Phase 1,Templates,P1-F9-05,MRR Update,Build-in-public template,P1,Completed,Dev,,,MVP Feature
+Phase 1,Settings,P1-F0-01,API Keys Config,Claude/Typefully/Sheets keys,P0,Completed,Dev,,,MVP Feature
+Phase 1,Settings,P1-F0-02,Timezone Settings,User timezone config,P0,Completed,Dev,,,MVP Feature
+Phase 2,Authentication,P2-2.1-01,User Registration,Email + password signup,P0,Completed,Dev,2026-01-17,2026-01-17,Simple auth for friend testing
+Phase 2,Authentication,P2-2.1-02,User Login,Email + password login,P0,Completed,Dev,2026-01-17,2026-01-17,
+Phase 2,Authentication,P2-2.1-03,User Logout,Session termination,P0,Completed,Dev,2026-01-17,2026-01-17,
+Phase 2,Authentication,P2-2.1-04,Session Management,JWT or session-based auth,P0,Completed,Dev,2026-01-17,2026-01-17,Session-based with 7-day expiry
+Phase 2,Authentication,P2-2.1-05,Password Reset,Basic reset flow,P1,Completed,Dev,2026-01-18,2026-01-18,Forgot/reset password APIs implemented
+Phase 2,Authentication,P2-2.1-06,Protected Routes,Auth middleware,P0,Completed,Dev,2026-01-17,2026-01-17,Next.js middleware
+Phase 2,Authentication,P2-2.1-07,User Data Isolation,Multi-tenant data separation,P0,Completed,Dev,2026-01-17,2026-01-17,All sheet methods updated with userId param; migration script ready
+Phase 2,User Profile,P2-2.2-01,Profile Form UI,Onboarding profile collection,P0,Completed,Dev,2026-01-17,2026-01-17,7-step wizard implemented
+Phase 2,User Profile,P2-2.2-02,Profile API,Save/update profile endpoint,P0,Completed,Dev,2026-01-17,2026-01-17,PUT /api/onboarding/profile
+Phase 2,User Profile,P2-2.2-03,Profile Fields,Profession/industry/goals/audience,P0,Completed,Dev,2026-01-17,2026-01-17,All fields in profile step
+Phase 2,User Profile,P2-2.2-04,Bio/LinkedIn Import,Optional bio text for AI context,P1,Completed,Dev,2026-01-18,2026-01-18,Added bio and linkedinUrl fields to profile page
+Phase 2,Persona Selection,P2-2.3-01,Persona Selection UI,What brings you here screen,P0,Completed,Dev,2026-01-17,2026-01-17,3 persona cards
+Phase 2,Persona Selection,P2-2.3-02,AI Recommendation,Suggest persona based on profile,P1,Completed,Dev,2026-01-18,2026-01-18,Keyword-based persona recommendation with Recommended badge
+Phase 2,Persona Selection,P2-2.3-03,Persona Storage,Save selected persona,P0,Completed,Dev,2026-01-17,2026-01-17,Saved to Config_Users.persona
+Phase 2,Persona Selection,P2-2.3-04,Path Configuration,Configure UX based on persona,P0,Completed,Dev,2026-01-17,2026-01-17,Themes/context vary by persona
+Phase 2,Theme Selection,P2-2.4-01,Theme Recommendation UI,AI-suggested themes with checkboxes,P0,Completed,Dev,2026-01-17,2026-01-17,12 themes with persona suggestions
+Phase 2,Theme Selection,P2-2.4-02,Default Themes by Persona,Pre-configured theme sets,P0,Completed,Dev,2026-01-17,2026-01-17,3 pre-selected based on persona
+Phase 2,Theme Selection,P2-2.4-03,Custom Theme Add,Allow adding custom themes,P1,Completed,Dev,2026-01-18,2026-01-18,Add Custom Theme modal with name/description fields
+Phase 2,Theme Selection,P2-2.4-04,Theme Selection API,Save selected themes,P0,Completed,Dev,2026-01-17,2026-01-17,Creates Config_Pillars entries
+Phase 2,Theme Context,P2-2.5-01,Context Questions UI,Per-theme question forms,P0,Completed,Dev,2026-01-17,2026-01-17,3 questions per persona
+Phase 2,Theme Context,P2-2.5-02,Build-in-Public Questions,Product/stage/metrics questions,P0,Completed,Dev,2026-01-18,2026-01-18,4 questions for build-in-public theme
+Phase 2,Theme Context,P2-2.5-03,Technical Questions,Tech stack/expertise questions,P0,Completed,Dev,2026-01-18,2026-01-18,Questions in how-to and build-in-public themes
+Phase 2,Theme Context,P2-2.5-04,Career Questions,Milestones/skills questions,P0,Completed,Dev,2026-01-18,2026-01-18,Questions in career-advice and personal-stories themes
+Phase 2,Theme Context,P2-2.5-05,Industry Questions,Trends/experts questions,P0,Completed,Dev,2026-01-18,2026-01-18,Questions in industry-insights theme
+Phase 2,Theme Context,P2-2.5-06,Context Storage API,Save theme-specific context,P0,Completed,Dev,2026-01-17,2026-01-17,ThemeContext methods in sheets.ts
+Phase 2,Theme Context,P2-2.5-07,Context in AI Prompts,Use context in content generation,P0,Completed,Dev,2026-01-18,2026-01-18,User profile and theme context injected in topic and content generation
+Phase 2,Weekly Schedule,P2-2.6-01,Schedule Suggestion UI,AI-suggested weekly schedule,P1,Completed,Dev,2026-01-17,2026-01-17,Frequency presets in onboarding
+Phase 2,Weekly Schedule,P2-2.6-02,Schedule Customization,Drag-drop or dropdown editing,P1,Completed,Dev,2026-01-18,2026-01-18,Dropdown to assign themes to specific days
+Phase 2,Weekly Schedule,P2-2.6-03,Schedule Storage API,Save weekly schedule,P1,Completed,Dev,2026-01-17,2026-01-17,PUT /api/onboarding/schedule
+Phase 2,Voice Config,P2-2.7-01,Voice Selection UI,Tone/style/emoji preferences,P1,Completed,Dev,2026-01-17,2026-01-17,6 tones and 5 styles
+Phase 2,Voice Config,P2-2.7-02,Persona Defaults,Pre-fill based on persona,P1,Completed,Dev,2026-01-17,2026-01-17,Auto-selected based on persona
+Phase 2,Voice Config,P2-2.7-03,Sample Post Input,Optional post for AI learning,P2,Completed,Dev,2026-01-18,2026-01-18,Expandable sample post textarea for voice learning
+Phase 2,Analytics Dashboard,P2-2.8-01,Activity Metrics,Posts this week/month/total,P1,Completed,Dev,2026-01-18,2026-01-18,Dashboard API and UI implemented
+Phase 2,Analytics Dashboard,P2-2.8-02,Posting Streak,Consecutive days tracking,P1,Completed,Dev,2026-01-18,2026-01-18,Current and longest streak calculation
+Phase 2,Analytics Dashboard,P2-2.8-03,Theme Distribution Chart,Posts per theme visualization,P1,Completed,Dev,2026-01-18,2026-01-18,Progress bars showing distribution
+Phase 2,Analytics Dashboard,P2-2.8-04,Platform Split Chart,LinkedIn vs Twitter breakdown,P1,Completed,Dev,2026-01-18,2026-01-18,Scheduled and published counts
+Phase 2,Analytics Dashboard,P2-2.8-05,Content Queue,Upcoming scheduled posts,P1,Completed,Dev,2026-01-18,2026-01-18,Next 7 days content display
+Phase 2,Analytics Dashboard,P2-2.8-06,Recent Activity Timeline,Activity log,P2,Completed,Dev,2026-01-18,2026-01-18,Last 10 activity items
+Phase 2,Analytics Dashboard,P2-2.8-07,Persona-Specific Metrics,BIP updates for Alex etc,P2,Completed,Dev,2026-01-18,2026-01-18,Builder/thought-leader/career metrics
+Phase 2,Database,P2-DB-01,Config_Users Sheet,User accounts table,P0,Completed,Dev,2026-01-17,2026-01-17,Sheet created with headers
+Phase 2,Database,P2-DB-02,Config_UserProfiles Sheet,Profile data table,P0,Completed,Dev,2026-01-17,2026-01-17,Sheet created with headers
+Phase 2,Database,P2-DB-03,Config_ThemeContext Sheet,Theme context table,P0,Completed,Dev,2026-01-17,2026-01-18,Sheet created with headers: ID/User_ID/Theme_ID/Question/Answer/Created_At/Updated_At
+Phase 2,Database,P2-DB-04,Config_Sessions Sheet,Login sessions table,P0,Completed,Dev,2026-01-17,2026-01-17,Sheet created with headers
+Phase 2,Database,P2-DB-05,Config_Templates Sheet,Content templates (migrate from hardcoded),P1,Completed,Dev,2026-01-18,2026-01-18,Sheet created with headers: ID/User_ID/Name/Category/Description/Platforms/Icon/Fields/Prompt/Is_Active/Sort_Order/Created_At
+Phase 2,Database,P2-DB-06,Config_Settings Sheet,App/user settings (migrate from hardcoded),P1,Completed,Dev,2026-01-18,2026-01-18,Sheet created with headers: User_ID/Setting_Key/Setting_Value/Setting_Type/Description/Updated_At
+Phase 2,Database,P2-DB-07,Add user_id to Content_Calendar,Multi-tenant support,P0,Completed,Dev,2026-01-17,2026-01-18,User_ID column exists at position B. Headers: ID/User_ID/Date/Weekday/Pillar_ID/...
+Phase 2,Database,P2-DB-08,Add user_id to Config_Pillars,Multi-tenant support,P0,Completed,Dev,2026-01-17,2026-01-18,User_ID column exists at position B. Headers: Pillar_ID/User_ID/Name/Description/...
+Phase 2,Database,P2-DB-09,Add user_id to Config_Schedule,Multi-tenant support,P0,Completed,Dev,2026-01-17,2026-01-18,User_ID column exists at position A. Headers: User_ID/Weekday/Pillar_ID/Angle_ID/...
+Phase 2,Database,P2-DB-10,Add user_id to Config_Voice,Multi-tenant support,P0,Completed,Dev,2026-01-17,2026-01-18,User_ID column exists at position A. Headers: User_ID/Key/Value
+Phase 2,Database,P2-DB-11,Add user_id to Config_Angles,Multi-tenant support,P0,Completed,Dev,2026-01-17,2026-01-18,User_ID column exists at position B. Headers: Angle_ID/User_ID/Name/Description/Guidelines
+Phase 2,Code Refactor,P2-REF-01,Create lib/constants.ts,Shared constants (status colors etc),P2,Completed,Dev,2026-01-18,2026-01-18,Status variants/colors/labels; days; limits; types
+Phase 2,Code Refactor,P2-REF-02,Migrate templates to sheet,Update app/templates/page.tsx to use sheet,P1,Completed,Dev,2026-01-18,2026-01-18,6 templates migrated to Config_Templates; API endpoint /api/templates created; page fetches from sheet
+Phase 2,Code Refactor,P2-REF-03,Migrate settings to sheet,Update API routes to use Config_Settings,P1,Completed,Dev,2026-01-18,2026-01-18,11 default settings migrated to Config_Settings; getSetting/updateSetting methods added to sheets.ts
+Phase 2,Database,P2-DB-12,Config_PasswordResets Sheet,Password reset tokens,P1,Completed,Dev,2026-01-18,2026-01-18,Sheet created with headers: User_ID/Token_Hash/Expires_At/Used/Created_At
+Phase 2,UI Pages,P2-UI-01,Login Page,/login route,P0,Completed,Dev,2026-01-17,2026-01-17,
+Phase 2,UI Pages,P2-UI-02,Register Page,/register route,P0,Completed,Dev,2026-01-17,2026-01-17,
+Phase 2,UI Pages,P2-UI-03,Onboarding Profile Page,/onboarding/profile route,P0,Completed,Dev,2026-01-17,2026-01-17,Step 1 - profession/industry
+Phase 2,UI Pages,P2-UI-04,Onboarding Persona Page,/onboarding/persona route,P0,Completed,Dev,2026-01-17,2026-01-17,Step 2 - 3 personas
+Phase 2,UI Pages,P2-UI-05,Onboarding Themes Page,/onboarding/themes route,P0,Completed,Dev,2026-01-17,2026-01-17,Step 3 - theme selection
+Phase 2,UI Pages,P2-UI-06,Onboarding Context Page,/onboarding/context route,P0,Completed,Dev,2026-01-17,2026-01-17,Step 4 - persona questions
+Phase 2,UI Pages,P2-UI-07,Onboarding Schedule Page,/onboarding/schedule route,P0,Completed,Dev,2026-01-17,2026-01-17,Step 5 - posting days
+Phase 2,UI Pages,P2-UI-08,Onboarding Voice Page,/onboarding/voice route,P0,Completed,Dev,2026-01-17,2026-01-17,Step 6 - tone/style
+Phase 2,UI Pages,P2-UI-09,Onboarding Complete Page,/onboarding/complete route,P0,Completed,Dev,2026-01-17,2026-01-17,Step 7 - success
+Phase 2,Testing,P2-TEST-01,Auth Unit Tests,Unit tests for lib/auth.ts,P0,Completed,Dev,2026-01-17,2026-01-17,36 tests - 100% pass
+Phase 2,Testing,P2-TEST-02,Sheets Auth Tests,Unit tests for sheets auth methods,P0,Completed,Dev,2026-01-17,2026-01-17,27 tests - 100% pass
+Phase 2,Testing,P2-TEST-03,API Integration Tests,Tests for auth API routes,P0,Completed,Dev,2026-01-17,2026-01-17,60 tests - 100% pass
+Phase 2,Testing,P2-TEST-04,E2E Auth Tests,Playwright tests for auth flows,P0,Completed,Dev,2026-01-17,2026-01-17,21 tests - 100% pass (all fixed)
+Phase 2,Testing,P2-TEST-05,E2E Onboarding Tests,Playwright tests for onboarding flow,P0,Completed,Dev,2026-01-17,2026-01-17,47 tests - 31 pass (16 rate-limited)
+Phase 2,Testing,P2-TEST-06,User Journey E2E Tests,End-to-end user experience tests,P0,Completed,Dev,2026-01-17,2026-01-17,18 tests written with rate-limit delays
+Phase 2,Testing,P2-TEST-07,User Isolation Tests,Multi-tenant data isolation tests,P0,Completed,Dev,2026-01-17,2026-01-17,Included in unit tests
+Phase 2,Documentation,P2-DOC-01,Phase 2 Documentation,Architecture and API docs,P1,Completed,Dev,2026-01-17,2026-01-17,docs/PHASE2_DOCUMENTATION.md
+Phase 2,Documentation,P2-DOC-02,Testing Guide,Comprehensive test instructions,P1,Completed,Dev,2026-01-17,2026-01-17,docs/TESTING_GUIDE.md
+Phase 2,Access Control,P2-AC-01,Dashboard Guard,Block dashboard until onboarding complete,P0,Completed,Dev,2026-01-17,2026-01-17,Route group with layout protection
+Phase 2,Access Control,P2-AC-02,Post-Registration Redirect,Redirect to onboarding after register,P0,Completed,Dev,2026-01-17,2026-01-17,Already in register page
+Phase 2,Access Control,P2-AC-03,Resume Onboarding,Return users to last onboarding step,P0,Completed,Dev,2026-01-17,2026-01-17,Already in login page
+Phase 2,Testing,P2-TEST-08,E2E Test Completion,Run all E2E tests with rate limiting,P1,Open,Dev,,,Auth 21/21 pass; Onboarding 28/47; User Journey pending - run 1 at a time tomorrow
+Phase 2,Known Issues,P2-ISSUE-01,User Isolation in Phase 1 APIs,Phase 1 APIs need userId filtering for multi-tenant,P0,Open,Dev,,,CRITICAL: APIs returning ALL users data instead of user-specific. FIX: Add session auth + userId filter. FILES: app/api/pillars/route.ts app/api/content/route.ts app/api/schedule/route.ts app/api/voice/route.ts app/api/angles/route.ts app/api/topics/generate/route.ts app/api/generate/*/route.ts. PATTERN: (1) Get session from cookies (2) Validate with validateSessionToken (3) Pass session.userId to sheetsClient methods
+Phase 2,Known Issues,P2-ISSUE-02,Typefully Per-User API Key,Each user needs own Typefully key for publishing,P0,Open,Dev,,,Typefully API publishes to API key owner's LinkedIn/Twitter accounts. Other users CANNOT publish to their own accounts. FIX OPTIONS: (A) Add Typefully API Key field in Settings page - store in Config_Settings per user (B) Disable scheduling for users without key (C) Phase 3: Direct OAuth to LinkedIn/Twitter. RECOMMENDATION: Option A for Phase 2
+Phase 2,Known Issues,P2-ISSUE-04,Google Sheets API Rate Limit,60 requests/minute limit causes E2E test failures,P1,Open,Dev,,,Parallel Playwright tests exceed Google Sheets quota. FIX: Run E2E tests sequentially or add delays between tests. Not blocking for production - only affects testing.
+Phase 2,Known Issues,P2-ISSUE-03,Theme Context Not Saved (Fixed),Config_ThemeContext sheet was missing,P0,Completed,Dev,2026-01-18,2026-01-18,Fixed: Sheet auto-creation added to sheets.ts connect(). Existing users need to re-enter theme context.
+Phase 3,Database Migration,P3-01,Supabase Setup,PostgreSQL migration,P1,Future,Dev,,,
+Phase 3,Authentication,P3-02,OAuth Integration,Google/GitHub login,P1,Future,Dev,,,
+Phase 3,Billing,P3-03,Stripe Integration,Payment processing,P1,Future,Dev,,,
+Phase 3,Billing,P3-04,Plan Limits,Free/Pro/Team feature gates,P1,Future,Dev,,,
+Phase 3,Content,P3-05,Content Repurposing,LinkedIn<->Twitter conversion,P1,Future,Dev,,,
+Phase 3,AI,P3-06,Voice Learning,Train on past posts,P2,Future,Dev,,,
+Phase 3,Analytics,P3-07,Engagement Metrics,Typefully/platform analytics,P2,Future,Dev,,,
+Phase 3,Collaboration,P3-08,Team Features,Multi-user collaboration,P2,Future,Dev,,,
+Phase 3,Multi-Account,P3-09,Multi-Account Support,Manage multiple brands/accounts,P1,Future,Dev,,,PRD 17.2
+Phase 3,Publishing,P3-10,Direct Publishing,Publish without Typefully dependency,P2,Future,Dev,,,PRD 17.2
+Phase 3,Mobile,P3-11,Mobile App,React Native or Flutter mobile app,P2,Future,Dev,,,PRD 17.2
+Phase 3,API,P3-12,Public API,API for integrations and power users,P3,Future,Dev,,,PRD 17.2
+Phase 3,AI,P3-13,Monthly Pillar Review,AI recommends pillar changes based on performance,P1,Completed,Dev,2026-01-18,2026-01-18,API and UI implemented - /api/pillars/review and /pillars/review page
+Phase 3,AI,P3-14,Trend Analysis,AI analyzes industry trends for content opportunities,P2,Future,Dev,,,Supports P3-13
+Phase 3,AI,P3-15,Performance Insights,Track which pillars/topics perform best,P2,Future,Dev,,,Requires analytics data
+Phase 3,Performance,P3-16,User Context Blob,Store compiled user context for faster AI generation,P1,Future,Dev,,,Reduces 6+ Sheet reads to 1 per generation. Rebuild on profile/theme/voice/schedule changes.

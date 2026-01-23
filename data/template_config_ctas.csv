@@ -1,0 +1,15 @@
+CTA_ID,CTA_Text,Use_For,Platform
+engage,"What's your experience with this? Drop a comment below.",General engagement,Both
+follow,"Follow for more production AI insights.",Follower growth,Both
+beta,"Join 500+ engineers on the waitlist. Link in bio.",Beta promotion,Both
+save,"Save this for your next architecture review.",Content saves,LinkedIn
+repost,"Repost if this resonates with your team.",Amplification,LinkedIn
+rt,"RT if you have seen this in production.",Amplification,X
+dm,"DM me 'GUIDE' and I will send you the full template.",Lead capture,Both
+debate,"Agree or disagree? Let's discuss.",Spark debate,Both
+share,"Tag someone who needs to see this.",Reach expansion,Both
+thread,"Thread below on how we solved this.",Thread intro,X
+question,"What would you add to this list?",User generated content,Both
+poll,"Which approach do you use? Reply with A or B.",Engagement,X
+challenge,"Try this in your next sprint and let me know what happens.",Action prompt,Both
+resource,"Full breakdown linked in the comments.",Resource sharing,LinkedIn

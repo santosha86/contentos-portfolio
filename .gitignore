@@ -1,0 +1,43 @@
+# Environment and secrets
+.env
+credentials.json
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+ENV/
+env/
+.eggs/
+*.egg-info/
+dist/
+build/
+
+# Logs
+logs/
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Docker
+.docker/
+
+# n8n (legacy)
+workflows_v2/
+*.n8n
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/

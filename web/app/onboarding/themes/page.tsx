@@ -1,0 +1,389 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { StepNavigation } from "@/components/onboarding/step-navigation"
+import {
+  THEME_TEMPLATES,
+  getSuggestedThemes,
+  type PersonaType,
+  type ThemeTemplate,
+} from "@/lib/onboarding"
+import { cn } from "@/lib/utils"
+import { AlertCircle, Check, Sparkles, Plus, X } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+
+interface CustomTheme {
+  id: string
+  name: string
+  description: string
+  isCustom: true
+}
+
+export default function OnboardingThemesPage() {
+  const router = useRouter()
+  const [loading, setLoading] = useState(false)
+  const [initialLoading, setInitialLoading] = useState(true)
+  const [error, setError] = useState("")
+  const [selectedThemes, setSelectedThemes] = useState<string[]>([])
+  const [persona, setPersona] = useState<PersonaType | null>(null)
+  const [customThemes, setCustomThemes] = useState<CustomTheme[]>([])
+  const [isAddingCustom, setIsAddingCustom] = useState(false)
+  const [newCustomTheme, setNewCustomTheme] = useState({ name: "", description: "" })
+
+  // Load user's persona to show suggested themes
+  useEffect(() => {
+    async function loadUser() {
+      try {
+        const res = await fetch("/api/auth/me")
+        if (res.ok) {
+          const { user } = await res.json()
+          if (user?.persona) {
+            setPersona(user.persona as PersonaType)
+            // Pre-select suggested themes
+            const suggested = getSuggestedThemes(user.persona as PersonaType)
+            setSelectedThemes(suggested.slice(0, 3).map((t) => t.id))
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load user:", err)
+      } finally {
+        setInitialLoading(false)
+      }
+    }
+    loadUser()
+  }, [])
+
+  const toggleTheme = (themeId: string) => {
+    setSelectedThemes((prev) =>
+      prev.includes(themeId)
+        ? prev.filter((id) => id !== themeId)
+        : [...prev, themeId]
+    )
+  }
+
+  const handleAddCustomTheme = () => {
+    if (!newCustomTheme.name.trim()) return
+
+    const customId = `custom-${Date.now()}`
+    const newTheme: CustomTheme = {
+      id: customId,
+      name: newCustomTheme.name.trim(),
+      description: newCustomTheme.description.trim() || `Content about ${newCustomTheme.name.trim()}`,
+      isCustom: true,
+    }
+
+    setCustomThemes((prev) => [...prev, newTheme])
+    setSelectedThemes((prev) => [...prev, customId])
+    setNewCustomTheme({ name: "", description: "" })
+    setIsAddingCustom(false)
+  }
+
+  const removeCustomTheme = (themeId: string) => {
+    setCustomThemes((prev) => prev.filter((t) => t.id !== themeId))
+    setSelectedThemes((prev) => prev.filter((id) => id !== themeId))
+  }
+
+  const handleNext = async () => {
+    setError("")
+
+    if (selectedThemes.length === 0) {
+      setError("Please select at least one content theme")
+      return
+    }
+
+    if (selectedThemes.length > 5) {
+      setError("Please select no more than 5 themes to start")
+      return
+    }
+
+    setLoading(true)
+    try {
+      const res = await fetch("/api/onboarding/themes", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          themeIds: selectedThemes,
+          customThemes: customThemes.filter((t) => selectedThemes.includes(t.id)),
+        }),
+      })
+
+      if (!res.ok) {
+        const result = await res.json()
+        setError(result.error || "Failed to save themes")
+        return
+      }
+
+      router.push("/onboarding/context")
+    } catch {
+      setError("An unexpected error occurred")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const suggestedThemeIds = persona
+    ? getSuggestedThemes(persona).map((t) => t.id)
+    : []
+
+  const isValid = selectedThemes.length >= 1 && selectedThemes.length <= 5
+
+  if (initialLoading) {
+    return (
+      <div className="mx-auto max-w-4xl">
+        <Card>
+          <CardContent className="flex items-center justify-center py-12">
+            <div className="text-muted-foreground">Loading...</div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <div className="mb-8 text-center">
+        <h1 className="text-2xl font-bold">What will you talk about?</h1>
+        <p className="mt-2 text-muted-foreground">
+          Select 1-5 content themes that match your expertise
+        </p>
+      </div>
+
+      {error && (
+        <Alert variant="destructive" className="mb-6">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {/* Selection counter */}
+      <div className="mb-4 flex items-center justify-between">
+        <div className="text-sm text-muted-foreground">
+          {selectedThemes.length} of 5 themes selected
+        </div>
+        {selectedThemes.length > 0 && (
+          <button
+            onClick={() => setSelectedThemes([])}
+            className="text-sm text-primary hover:underline"
+          >
+            Clear all
+          </button>
+        )}
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {THEME_TEMPLATES.map((theme) => {
+          const isSelected = selectedThemes.includes(theme.id)
+          const isSuggested = suggestedThemeIds.includes(theme.id)
+
+          return (
+            <ThemeCard
+              key={theme.id}
+              theme={theme}
+              isSelected={isSelected}
+              isSuggested={isSuggested}
+              onClick={() => toggleTheme(theme.id)}
+              disabled={!isSelected && selectedThemes.length >= 5}
+            />
+          )
+        })}
+
+        {/* Custom Themes */}
+        {customThemes.map((theme) => {
+          const isSelected = selectedThemes.includes(theme.id)
+
+          return (
+            <Card
+              key={theme.id}
+              className={cn(
+                "cursor-pointer transition-all relative",
+                isSelected && "border-primary ring-2 ring-primary ring-offset-2 ring-offset-background",
+                !isSelected && "hover:border-primary/50"
+              )}
+              onClick={() => toggleTheme(theme.id)}
+            >
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  removeCustomTheme(theme.id)
+                }}
+                className="absolute right-2 top-2 p-1 rounded-full hover:bg-destructive/10 text-destructive"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <CardHeader className="pb-2">
+                <div className="flex items-start justify-between gap-2">
+                  <CardTitle className="text-base">{theme.name}</CardTitle>
+                  <div className="flex items-center gap-1">
+                    <Badge variant="outline" className="text-xs">
+                      Custom
+                    </Badge>
+                    {isSelected && (
+                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                        <Check className="h-3 w-3" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <CardDescription className="text-sm">
+                  {theme.description}
+                </CardDescription>
+              </CardContent>
+            </Card>
+          )
+        })}
+
+        {/* Add Custom Theme Card */}
+        <Card
+          className={cn(
+            "cursor-pointer transition-all border-dashed",
+            selectedThemes.length >= 5 ? "opacity-50 cursor-not-allowed" : "hover:border-primary/50"
+          )}
+          onClick={() => selectedThemes.length < 5 && setIsAddingCustom(true)}
+        >
+          <CardContent className="flex flex-col items-center justify-center py-8">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+              <Plus className="h-6 w-6 text-muted-foreground" />
+            </div>
+            <p className="mt-3 font-medium">Add Custom Theme</p>
+            <p className="text-xs text-muted-foreground">Create your own content theme</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Add Custom Theme Modal */}
+      {isAddingCustom && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <Card className="w-full max-w-md mx-4">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>Add Custom Theme</CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsAddingCustom(false)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+              <CardDescription>
+                Create a custom content theme that matches your expertise
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="themeName">Theme Name *</Label>
+                <Input
+                  id="themeName"
+                  placeholder="e.g., AI Ethics, Sustainable Tech"
+                  value={newCustomTheme.name}
+                  onChange={(e) =>
+                    setNewCustomTheme({ ...newCustomTheme, name: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="themeDesc">Description (optional)</Label>
+                <textarea
+                  id="themeDesc"
+                  className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  placeholder="What kind of content will this theme cover?"
+                  value={newCustomTheme.description}
+                  onChange={(e) =>
+                    setNewCustomTheme({ ...newCustomTheme, description: e.target.value })
+                  }
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setIsAddingCustom(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleAddCustomTheme}
+                  disabled={!newCustomTheme.name.trim()}
+                >
+                  <Plus className="mr-1 h-4 w-4" />
+                  Add Theme
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      <div className="mt-8">
+        <StepNavigation
+          currentStep="themes"
+          onNext={handleNext}
+          loading={loading}
+          disabled={!isValid}
+        />
+      </div>
+    </div>
+  )
+}
+
+interface ThemeCardProps {
+  theme: ThemeTemplate
+  isSelected: boolean
+  isSuggested: boolean
+  onClick: () => void
+  disabled: boolean
+}
+
+function ThemeCard({
+  theme,
+  isSelected,
+  isSuggested,
+  onClick,
+  disabled,
+}: ThemeCardProps) {
+  return (
+    <Card
+      className={cn(
+        "cursor-pointer transition-all",
+        isSelected && "border-primary ring-2 ring-primary ring-offset-2 ring-offset-background",
+        !isSelected && !disabled && "hover:border-primary/50",
+        disabled && !isSelected && "cursor-not-allowed opacity-50"
+      )}
+      onClick={() => !disabled && onClick()}
+    >
+      <CardHeader className="pb-2">
+        <div className="flex items-start justify-between gap-2">
+          <CardTitle className="text-base">{theme.name}</CardTitle>
+          <div className="flex items-center gap-1">
+            {isSuggested && (
+              <Badge variant="secondary" className="text-xs">
+                <Sparkles className="mr-1 h-3 w-3" />
+                Suggested
+              </Badge>
+            )}
+            {isSelected && (
+              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <Check className="h-3 w-3" />
+              </div>
+            )}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <CardDescription className="text-sm">
+          {theme.description}
+        </CardDescription>
+      </CardContent>
+    </Card>
+  )
+}

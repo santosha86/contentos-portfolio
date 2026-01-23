@@ -1,0 +1,8 @@
+Weekday,Pillar_ID,Angle_ID,Posts_LI,Posts_X,Active
+SUN,P1,deep_dive,1,2,TRUE
+MON,P2,framework,1,2,TRUE
+TUE,P3,story,1,2,TRUE
+WED,P4,progress_update,1,2,TRUE
+THU,P5,strategic,1,2,TRUE
+FRI,BEST,data_driven,1,2,TRUE
+SAT,OFF,none,0,0,FALSE

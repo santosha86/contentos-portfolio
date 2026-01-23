@@ -1,0 +1,35 @@
+# SM Automation Cron Jobs
+# Edit schedule as needed
+
+# Environment variables (loaded from .env in Docker)
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+
+# ============================================
+# WORKFLOW SCHEDULES
+# ============================================
+
+# Workflow A: Topic Generator
+# Runs every Sunday at 9:00 AM (generates topics for the week)
+0 9 * * 0 cd /app && python -m src.topic_generator >> /app/logs/cron.log 2>&1
+
+# Workflow B: Content Generator
+# Runs daily at 10:00 AM (creates drafts for selected topics)
+0 10 * * * cd /app && python -m src.content_generator >> /app/logs/cron.log 2>&1
+
+# Workflow C: LinkedIn Publisher
+# Runs every 2 hours during business hours (8 AM - 6 PM)
+0 8-18/2 * * * cd /app && python -m src.linkedin_publisher >> /app/logs/cron.log 2>&1
+
+# Workflow D: Twitter Publisher
+# Runs every 2 hours during business hours (9 AM - 7 PM, offset from LinkedIn)
+0 9-19/2 * * * cd /app && python -m src.twitter_publisher >> /app/logs/cron.log 2>&1
+
+# ============================================
+# MAINTENANCE JOBS
+# ============================================
+
+# Clear old logs (keep last 7 days)
+0 0 * * * find /app/logs -name "*.log" -mtime +7 -delete 2>&1
+
+# Empty line required at end of crontab

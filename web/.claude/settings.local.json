@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3:*)",
+      "Bash(curl:*)",
+      "WebSearch",
+      "Bash(mkdir:*)",
+      "Bash(npm install:*)",
+      "Bash(cat:*)",
+      "Bash(lsof:*)",
+      "Bash(xargs kill -9)",
+      "Bash(npm run dev:*)",
+      "Bash(ls:*)",
+      "Bash(npm ls:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:coverage:*)",
+      "Bash(npx playwright:*)",
+      "Bash(npm run test:ci:*)",
+      "Bash(npm run test:e2e:*)",
+      "Bash(npx tsc:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git -C:*)",
+      "Bash(find:*)",
+      "Bash(npx tsx:*)",
+      "Bash(echo:*)",
+      "Bash(grep:*)",
+      "Bash(sed:*)",
+      "Bash(npm run build:*)",
+      "Bash(cp:*)",
+      "Bash(npx prettier:*)",
+      "Bash(npx eslint:*)"
+    ]
+  }
+}

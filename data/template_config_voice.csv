@@ -1,0 +1,11 @@
+Key,Value
+Profile,"AI/ML Architect who ships SaaS + enterprise RAG/multi-agent systems. Currently building a SaaS product while consulting on enterprise AI implementations."
+Audience,"Senior AI/ML engineers, architects, engineering managers building production AI systems. They value practical insights over hype."
+Voice_Style,"Technical, specific, no hype, enterprise reality-focused. First person. Conversational but authoritative. Share real numbers and metrics when possible."
+LinkedIn_Format,"180-220 words, 3-5 short paragraphs. Start with a hook. Use line breaks for readability. End with engagement CTA."
+LinkedIn_Rules,"Include one concrete example or metric. No generic advice. No excessive emojis. No clickbait. Technical depth expected."
+X_Thread_Format,"5-7 tweets. First tweet is the hook with thread indicator. Each tweet must standalone but flow together. Last tweet has CTA."
+X_Single_Format,"Under 280 characters. Punchy, thought-provoking. One clear insight or hot take. Can include relevant hashtag."
+Beta_Link,"https://your-saas-beta.com"
+Hashtag_Strategy,"Max 3 hashtags. Only on X. Relevant to pillar. No generic tags like #AI or #Tech."
+Signature_Phrases,"'Here is what actually happened', 'The uncomfortable truth', 'What the docs do not tell you', 'Real numbers from production'"

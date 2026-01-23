@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # Main application with Streamlit UI
+  sm-automation:
+    build: .
+    container_name: sm-automation
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    volumes:
+      - ./credentials.json:/app/credentials.json:ro
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Cron service for scheduled jobs
+  sm-cron:
+    build: .
+    container_name: sm-cron
+    command: cron -f
+    env_file:
+      - .env
+    volumes:
+      - ./credentials.json:/app/credentials.json:ro
+      - ./logs:/app/logs
+    restart: unless-stopped
+    depends_on:
+      - sm-automation
+
+# Optional: Add if you want local development without Docker
+# networks:
+#   default:
+#     name: sm-automation-network

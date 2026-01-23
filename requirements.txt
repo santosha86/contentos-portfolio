@@ -1,0 +1,36 @@
+# SM Automation Dependencies
+
+# Google Sheets
+google-auth>=2.23.0
+google-auth-oauthlib>=1.1.0
+google-api-python-client>=2.100.0
+gspread>=5.12.0
+
+# Claude API
+anthropic>=0.18.0
+
+# Telegram
+python-telegram-bot>=20.7
+
+# HTTP requests
+httpx>=0.25.0
+requests>=2.31.0
+
+# Web UI
+streamlit>=1.29.0
+
+# Scheduling
+APScheduler>=3.10.4
+
+# Environment & Config
+python-dotenv>=1.0.0
+
+# Date/Time
+pytz>=2023.3
+
+# Data Processing
+pandas>=2.1.0
+
+# Utilities
+tenacity>=8.2.3
+loguru>=0.7.2
