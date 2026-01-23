@@ -13,6 +13,9 @@
 **Phase 2 Status:** Completed (Multi-user with Google Sheets)
 **Phase 3 Status:** Core Complete (Supabase migration done)
 
+**Production URL:** https://smautomation.vercel.app
+**GitHub Repo:** https://github.com/santosha86/contentos
+
 ---
 
 ## Quick Reference
@@ -112,6 +115,18 @@ See `.claude/skills/README.md` for details.
 - `lib/supabase.ts` - Supabase client (lazy-initialized)
 - `lib/supabase-db.ts` - Database operations layer
 - `supabase/migrations/001_initial_schema.sql` - Schema
+
+---
+
+## Test Accounts
+
+| Account | Email | Password | Role | Notes |
+|---------|-------|----------|------|-------|
+| Admin | `admin@contentos.app` | `***REMOVED***` | Admin | System administration |
+| Owner | `santosh.achanta64@gmail.com` | `***REMOVED***` | User | Full Typefully access |
+| Test User | `personalbrand@test.com` | `***REMOVED***` | User | For testing Personal Brand |
+
+**Note:** Only Admin and Owner accounts can actually post to Typefully. Other users can schedule but posts won't be sent to Typefully.
 
 ---
 
