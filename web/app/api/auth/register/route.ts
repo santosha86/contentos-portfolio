@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { supabaseDb } from "@/lib/supabase-db"
 import {
-  validateEmail,
-  validatePassword,
-  validateName,
   hashPassword,
   createUserObject,
   createProfileObject,
@@ -11,45 +8,23 @@ import {
   createSessionObject,
   setSessionCookie,
 } from "@/lib/auth"
+import { registerSchema } from "@/lib/validations"
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { email, password, name } = body
 
-    // Validate required fields
-    if (!email || !password || !name) {
+    // Validate input with Zod
+    const parseResult = registerSchema.safeParse(body)
+    if (!parseResult.success) {
+      const errors = parseResult.error.issues.map((e) => e.message).join("; ")
       return NextResponse.json(
-        { error: "Email, password, and name are required" },
+        { error: errors },
         { status: 400 }
       )
     }
 
-    // Validate email format
-    if (!validateEmail(email)) {
-      return NextResponse.json(
-        { error: "Invalid email format" },
-        { status: 400 }
-      )
-    }
-
-    // Validate password strength
-    const passwordValidation = validatePassword(password)
-    if (!passwordValidation.valid) {
-      return NextResponse.json(
-        { error: passwordValidation.message },
-        { status: 400 }
-      )
-    }
-
-    // Validate name
-    const nameValidation = validateName(name)
-    if (!nameValidation.valid) {
-      return NextResponse.json(
-        { error: nameValidation.message },
-        { status: 400 }
-      )
-    }
+    const { email, password, name } = parseResult.data
 
     // Check if user already exists
     const existingUser = await supabaseDb.getUserByEmail(email)

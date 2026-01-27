@@ -41,8 +41,11 @@ export interface AnalyticsSummary {
   }>
 }
 
-// Sheet name for analytics data
-const ANALYTICS_SHEET = "Config_Analytics"
+// Emails that can see real Typefully analytics (owner accounts)
+const OWNER_EMAILS = [
+  "admin@contentos.app",
+  "santosh.achanta64@gmail.com"
+]
 
 export async function GET() {
   try {
@@ -55,14 +58,28 @@ export async function GET() {
     }
 
     const userId = sessionData.user.userId
-
-    // Get all published content
-    const allContent = await supabaseDb.getContentCalendar(userId)
-    const publishedContent = allContent.filter(c => c.status === "published")
+    const userEmail = sessionData.user.email
+    const isOwner = OWNER_EMAILS.includes(userEmail)
 
     // Get pillars for theme names
     const pillars = await supabaseDb.getPillars(userId)
     const pillarMap = new Map(pillars.map(p => [p.id, p.name]))
+
+    // For non-owner users, always show sample analytics data
+    if (!isOwner) {
+      const sampleSummary = generateSampleAnalytics(pillars)
+      return NextResponse.json({
+        success: true,
+        summary: sampleSummary,
+        rawData: [],
+        isMockData: true,
+        isSampleData: true,
+      })
+    }
+
+    // For owner users, show real data based on their published content
+    const allContent = await supabaseDb.getContentCalendar(userId)
+    const publishedContent = allContent.filter(c => c.status === "published")
 
     // Try to get analytics data from sheet, or generate mock data
     let analyticsData: ContentAnalytics[] = []
@@ -82,6 +99,7 @@ export async function GET() {
       summary,
       rawData: analyticsData,
       isMockData: analyticsData.length > 0 && !analyticsData[0].fetchedAt?.includes("T"),
+      isSampleData: false,
     })
   } catch (error) {
     console.error("Error getting analytics:", error)
@@ -149,6 +167,92 @@ function generateMockAnalytics(
 
 function randomBetween(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min
+}
+
+// Generate realistic sample analytics for non-owner users
+function generateSampleAnalytics(pillars: Array<{ id: string; name: string }>): AnalyticsSummary {
+  // Use first 3 pillars or create sample themes if none exist
+  const themes = pillars.length > 0
+    ? pillars.slice(0, 3).map(p => ({ id: p.id, name: p.name }))
+    : [
+        { id: "sample-1", name: "Industry Insights" },
+        { id: "sample-2", name: "Personal Stories" },
+        { id: "sample-3", name: "How-To Guides" },
+      ]
+
+  // Sample engagement numbers (realistic for a growing account)
+  const totalImpressions = 12450
+  const totalEngagement = 847
+  const postCount = 18
+
+  return {
+    totalImpressions,
+    totalEngagement,
+    engagementRate: Math.round((totalEngagement / totalImpressions) * 10000) / 100, // ~6.8%
+    postCount,
+    avgEngagementPerPost: Math.round(totalEngagement / postCount), // ~47
+    topPerformingTheme: themes[0]?.name || "Industry Insights",
+    platformBreakdown: {
+      linkedin: {
+        posts: 12,
+        engagement: 624,
+      },
+      twitter: {
+        posts: 6,
+        engagement: 223,
+      },
+    },
+    themeBreakdown: themes.map((theme, index) => ({
+      themeId: theme.id,
+      theme: theme.name,
+      posts: [8, 6, 4][index] || 4,
+      avgEngagement: [62, 48, 35][index] || 35,
+    })),
+    recentPosts: [
+      {
+        id: "sample-post-1",
+        topic: "5 lessons I learned from launching my first product",
+        platform: "linkedin",
+        engagement: 124,
+        date: getRelativeDate(-2),
+      },
+      {
+        id: "sample-post-2",
+        topic: "The future of AI in content creation",
+        platform: "linkedin",
+        engagement: 98,
+        date: getRelativeDate(-5),
+      },
+      {
+        id: "sample-post-3",
+        topic: "Why consistency beats perfection",
+        platform: "twitter",
+        engagement: 76,
+        date: getRelativeDate(-7),
+      },
+      {
+        id: "sample-post-4",
+        topic: "How I grew my network by 500% in 6 months",
+        platform: "linkedin",
+        engagement: 65,
+        date: getRelativeDate(-10),
+      },
+      {
+        id: "sample-post-5",
+        topic: "Thread: Building in public - week 4 update",
+        platform: "twitter",
+        engagement: 52,
+        date: getRelativeDate(-12),
+      },
+    ],
+  }
+}
+
+// Helper to get relative date string
+function getRelativeDate(daysAgo: number): string {
+  const date = new Date()
+  date.setDate(date.getDate() + daysAgo)
+  return date.toISOString().split("T")[0]
 }
 
 function calculateAnalyticsSummary(

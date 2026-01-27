@@ -1,4 +1,4 @@
-Phase,Task Group,Task ID,Task,Description,Priority,Status,Assigned To,Start Date,End Date,Notes,Dependency
+Phase,Task Group,Task ID,Task,Description,Priority,Status,Assigned To,Start Date,End Date,Notes,Dependency,Impact If Not Done
 Phase 1,Theme Management,P1-F1-01,Theme CRUD,Create/Read/Update/Delete themes,P0,Completed,Dev,,,MVP Feature
 Phase 1,Theme Management,P1-F1-02,Theme Descriptions,AI context for each theme,P0,Completed,Dev,,,MVP Feature
 Phase 1,Theme Management,P1-F1-03,Day Assignment,Assign themes to weekdays,P0,Completed,Dev,,,MVP Feature
@@ -158,9 +158,9 @@ Phase 3,RBAC,P3-RBAC-04,Update HLD.md,Add RBAC architecture section,P1,Completed
 Phase 3,RBAC,P3-RBAC-05,Update LLD.md,Add RBAC implementation details,P1,Completed,Dev,2026-01-22,2026-01-22,Added sections 18.1a-c for models + section 19a for authorization implementation
 Phase 3,RBAC,P3-RBAC-06,Implement lib/roles.ts,Authorization helper functions,P0,Completed,Dev,2026-01-22,2026-01-22,userHasRole/userHasPermission/getCachedPermissions/assignRole/removeRole functions
 Phase 3,RBAC,P3-RBAC-07,Run Roles Migration,Execute 002_roles_permissions.sql in Supabase,P0,Completed,Dev,2026-01-22,2026-01-22,Migration executed via Supabase SQL Editor - all tables/functions created
-Phase 3,RBAC,P3-RBAC-08,Update API routes with RBAC,Add permission checks to APIs,P1,Pending,Dev,,,Admin routes require admin role; user routes use own-content permissions
-Phase 3,RBAC,P3-RBAC-09,Admin User Management UI,Admin page for user/role management,P1,Pending,Dev,,,/admin/users page with role assignment + data ownership view
-Phase 3,RBAC,P3-RBAC-10,RBAC Unit Tests,Tests for authorization functions,P1,Pending,Dev,,,Test permission checks and role assignments
+Phase 3,RBAC,P3-RBAC-08,Update API routes with RBAC,Add permission checks to APIs,P1,Completed,Dev,2026-01-27,2026-01-27,Admin routes use isAdmin(); lib/auth-middleware.ts withAuth HOF ready for adoption,,Any user could access admin-only APIs; data could be modified without proper authorization
+Phase 3,RBAC,P3-RBAC-09,Admin User Management UI,Admin page for user/role management,P1,Pending,Dev,,,/admin/users page with role assignment + data ownership view,,No way to manage users or assign roles - must use SQL directly in Supabase
+Phase 3,RBAC,P3-RBAC-10,RBAC Unit Tests,Tests for authorization functions,P1,Pending,Dev,,,Test permission checks and role assignments,,Authorization bugs could go undetected; regression risk for role-based features
 Phase 3,Security,P3-SEC-01,Login Rate Limiting,Add rate limiting to login endpoint,P0,Completed,Dev,2026-01-22,2026-01-22,login_attempts table + is_login_rate_limited() function (per Architecture Review 2.1)
 Phase 3,Security,P3-SEC-02,Permission Caching,Cache user permissions for performance,P1,Completed,Dev,2026-01-22,2026-01-22,user_permission_cache table + get_cached_permissions() function (per Architecture Review 7)
 Phase 3,Security,P3-SEC-03,Session Token Rotation,Support rotating session tokens,P1,Completed,Dev,2026-01-22,2026-01-22,Added previous_token_hash/rotated_at columns + rotate_session_token() function
@@ -168,29 +168,29 @@ Phase 3,Security,P3-SEC-04,Audit Logging,Track security events,P1,Completed,Dev,
 Phase 3,Security,P3-SEC-05,Centralized Auth Middleware,Create withAuth() HOF for APIs,P0,Completed,Dev,2026-01-22,2026-01-22,lib/auth-middleware.ts - withAuth with role/permission checks + audit logging
 Phase 3,Security,P3-SEC-06,Implement lib/rate-limit.ts,Rate limiting helper functions,P0,Completed,Dev,2026-01-22,2026-01-22,isLoginRateLimited/recordLoginAttempt/clearLoginAttempts/getRateLimitStatus
 Phase 3,Security,P3-SEC-07,Implement lib/audit.ts,Audit logging helper functions,P1,Completed,Dev,2026-01-22,2026-01-22,logAuditEvent/logLogin/logLoginFailed/logPermissionDenied/getAuditContext
-Phase 3,Security,P3-SEC-08,Add Security Headers,Add X-Content-Type-Options etc,P1,Pending,Dev,,,Per Architecture Review 2.4
-Phase 3,Security,P3-SEC-09,Input Validation (Zod),Add zod schemas for API validation,P1,Pending,Dev,,,Per Architecture Review 2.2
-Phase 3,Security,P3-SEC-10,CSRF Protection,Implement CSRF tokens,P2,Pending,Dev,,,Per Architecture Review 2.1
-Phase 3,Admin,P3-ADMIN-01,Admin Dashboard Layout,Create /admin route with admin-only access,P1,Pending,Dev,,,Protected by admin role check
-Phase 3,Admin,P3-ADMIN-02,User Management Page,List all users with search/filter,P1,Pending,Dev,,,/admin/users - view all users and their roles
-Phase 3,Admin,P3-ADMIN-03,Role Assignment UI,Assign/remove roles from users,P1,Pending,Dev,,,Dropdown to change user role
-Phase 3,Admin,P3-ADMIN-04,Data Ownership View,Show which user owns what data,P2,Pending,Dev,,,Content/pillars/settings count per user
-Phase 3,Admin,P3-ADMIN-05,Data Migration Tool,Reassign data between users,P2,Pending,Dev,,,Transfer content ownership
-Phase 3,Social,P3-SOCIAL-01,OAuth Infrastructure,Setup OAuth provider callbacks,P0,Blocked,Dev,2026-01-22,,LinkedIn and X/Twitter OAuth 2.0 setup - PRIORITIZED,LinkedIn/Twitter Developer API access required
-Phase 3,Social,P3-SOCIAL-02,LinkedIn OAuth Integration,Connect LinkedIn account directly,P0,Blocked,Dev,,,Like Typefully - users connect their own LinkedIn,LinkedIn Developer App + API approval required
-Phase 3,Social,P3-SOCIAL-03,X/Twitter OAuth Integration,Connect X account directly,P0,Blocked,Dev,,,Like Typefully - users connect their own X account,Twitter/X Developer App + API approval required
-Phase 3,Social,P3-SOCIAL-04,Social Accounts UI,Settings page for connected accounts,P0,Blocked,Dev,,,Show connected accounts with disconnect option,Depends on P3-SOCIAL-01/02/03
-Phase 3,Social,P3-SOCIAL-05,Direct Publishing API,Publish to LinkedIn/X without Typefully,P0,Blocked,Dev,,,Use user's connected accounts to publish directly,Depends on P3-SOCIAL-01/02/03
+Phase 3,Security,P3-SEC-08,Add Security Headers,Add X-Content-Type-Options etc,P1,Completed,Dev,2026-01-27,2026-01-27,Added in next.config.js: X-Content-Type-Options/X-Frame-Options/X-XSS-Protection/Referrer-Policy/Permissions-Policy,,Minor security risk - browsers may not handle content types correctly; XSS via MIME sniffing
+Phase 3,Security,P3-SEC-09,Input Validation (Zod),Add zod schemas for API validation,P1,Completed,Dev,2026-01-27,2026-01-27,lib/validations.ts with schemas for auth/onboarding/content/admin. Login + register routes updated.,,Malformed input could cause errors or security issues; no consistent validation across APIs
+Phase 3,Security,P3-SEC-10,CSRF Protection,Implement CSRF tokens,P2,Pending,Dev,,,Per Architecture Review 2.1,,Cross-site request forgery attacks possible - malicious sites could trigger actions on user's behalf
+Phase 3,Admin,P3-ADMIN-01,Admin Dashboard Layout,Create /admin route with admin-only access,P1,Completed,Dev,2026-01-27,2026-01-27,Protected by admin role check - layout + header + dashboard page,,No centralized admin interface - admin must use Supabase dashboard directly for all management
+Phase 3,Admin,P3-ADMIN-02,User Management Page,List all users with search/filter,P1,Completed,Dev,2026-01-27,2026-01-27,/admin/users - view all users with search + status + persona + content count,,Cannot see list of users or search for specific users without database access
+Phase 3,Admin,P3-ADMIN-03,Role Assignment UI,Assign/remove roles from users,P1,Completed,Dev,2026-01-27,2026-01-27,Dropdown in /admin/users table to assign/remove roles,,Cannot promote users to admin or change permissions without SQL queries
+Phase 3,Admin,P3-ADMIN-04,Data Ownership View,Show which user owns what data,P2,Pending,Dev,,,Content/pillars/settings count per user,,No visibility into user activity or content volume without running database queries
+Phase 3,Admin,P3-ADMIN-05,Data Migration Tool,Reassign data between users,P2,Pending,Dev,,,Transfer content ownership,,If user leaves or account merges needed - must manually update database records
+Phase 3,Social,P3-SOCIAL-01,OAuth Infrastructure,Setup OAuth provider callbacks,P0,Blocked,Dev,2026-01-22,,LinkedIn and X/Twitter OAuth 2.0 setup - PRIORITIZED,LinkedIn/Twitter Developer API access required,Users cannot connect their own social accounts - all posts go to owner's accounts
+Phase 3,Social,P3-SOCIAL-02,LinkedIn OAuth Integration,Connect LinkedIn account directly,P0,Blocked,Dev,,,Like Typefully - users connect their own LinkedIn,LinkedIn Developer App + API approval required,Users cannot publish to their own LinkedIn
+Phase 3,Social,P3-SOCIAL-03,X/Twitter OAuth Integration,Connect X account directly,P0,Blocked,Dev,,,Like Typefully - users connect their own X account,Twitter/X Developer App + API approval required,Users cannot publish to their own Twitter/X
+Phase 3,Social,P3-SOCIAL-04,Social Accounts UI,Settings page for connected accounts,P0,Blocked,Dev,,,Show connected accounts with disconnect option,Depends on P3-SOCIAL-01/02/03,No UI to manage social connections
+Phase 3,Social,P3-SOCIAL-05,Direct Publishing API,Publish to LinkedIn/X without Typefully,P0,Blocked,Dev,,,Use user's connected accounts to publish directly,Depends on P3-SOCIAL-01/02/03,Dependent on Typefully forever
 Phase 3,Deployment,P3-DEPLOY-01,Vercel Deployment,Deploy to Vercel production,P0,Completed,Dev,2026-01-23,2026-01-23,Live at https://smautomation.vercel.app
 Phase 3,Deployment,P3-DEPLOY-02,GitHub Repository,Push code to GitHub,P0,Completed,Dev,2026-01-23,2026-01-23,https://github.com/santosha86/contentos
 Phase 3,Deployment,P3-DEPLOY-03,Environment Variables,Configure Vercel env vars,P0,Completed,Dev,2026-01-23,2026-01-23,Supabase/Claude/Typefully keys configured
 Phase 3,Deployment,P3-DEPLOY-04,Selective Typefully Posting,Only admin/owner can post to Typefully,P0,Completed,Dev,2026-01-23,2026-01-23,Other users save as scheduled without actual posting
 Phase 3,Deployment,P3-DEPLOY-05,Onboarding Logout Button,Add exit/logout to onboarding pages,P1,Completed,Dev,2026-01-23,2026-01-23,Users can exit during onboarding,
-Phase 3,Analytics,P3-ANALYTICS-01,Dummy Analytics for Users,Show mock analytics for non-owner users,P1,Pending,Dev,,,Owner sees real Typefully data; others see sample data,Typefully API analytics requires paid plan
-Phase 4,Environments,P4-ENV-01,Create Supabase Dev Project,Separate database for development,P1,Pending,Dev,,,contentos-dev project
-Phase 4,Environments,P4-ENV-02,Create Supabase Staging Project,Separate database for QA/staging,P1,Pending,Dev,,,contentos-staging project
-Phase 4,Environments,P4-ENV-03,Run Migrations on All Envs,Apply schema to dev/staging/prod,P1,Pending,Dev,,,001/002/003 migrations
-Phase 4,Environments,P4-ENV-04,Git Branching Strategy,Create develop and staging branches,P1,Pending,Dev,,,main/staging/develop branches
-Phase 4,Environments,P4-ENV-05,Vercel Environment Config,Configure env vars per environment,P1,Pending,Dev,,,Separate Supabase/API keys per env
-Phase 4,Environments,P4-ENV-06,Branch Protection Rules,Protect main and staging branches,P2,Pending,Dev,,,Require PR reviews
-Phase 4,Environments,P4-ENV-07,CI/CD Pipeline,Automated testing before deploy,P2,Pending,Dev,,,GitHub Actions for tests
+Phase 3,Analytics,P3-ANALYTICS-01,Dummy Analytics for Users,Show mock analytics for non-owner users,P1,Completed,Dev,2026-01-27,2026-01-27,Owner sees real Typefully data; others see sample data,Typefully API analytics requires paid plan,Non-owner users see empty/broken analytics page - poor user experience
+Phase 4,Environments,P4-ENV-01,Create Supabase Dev Project,Separate database for development,P1,Pending,Dev,,,contentos-dev project,,Development/testing done directly on production data - risk of data corruption
+Phase 4,Environments,P4-ENV-02,Create Supabase Staging Project,Separate database for QA/staging,P1,Pending,Dev,,,contentos-staging project,,No QA environment - cannot test changes before production deployment
+Phase 4,Environments,P4-ENV-03,Run Migrations on All Envs,Apply schema to dev/staging/prod,P1,Pending,Dev,,,001/002/003 migrations,P4-ENV-01 and P4-ENV-02,Schema drift between environments - features may work locally but fail in production
+Phase 4,Environments,P4-ENV-04,Git Branching Strategy,Create develop and staging branches,P1,Pending,Dev,,,main/staging/develop branches,,All work on main branch - no isolation for features or controlled releases
+Phase 4,Environments,P4-ENV-05,Vercel Environment Config,Configure env vars per environment,P1,Pending,Dev,,,Separate Supabase/API keys per env,P4-ENV-01 and P4-ENV-02,All environments use same API keys/databases - no isolation
+Phase 4,Environments,P4-ENV-06,Branch Protection Rules,Protect main and staging branches,P2,Pending,Dev,,,Require PR reviews,,Anyone can push directly to production - no code review requirement
+Phase 4,Environments,P4-ENV-07,CI/CD Pipeline,Automated testing before deploy,P2,Pending,Dev,,,GitHub Actions for tests,,Tests not run automatically - broken code could be deployed to production

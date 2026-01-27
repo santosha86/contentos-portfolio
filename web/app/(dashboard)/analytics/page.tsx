@@ -37,6 +37,7 @@ export default function AnalyticsPage() {
   const [loading, setLoading] = useState(true)
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null)
   const [isMockData, setIsMockData] = useState(false)
+  const [isSampleData, setIsSampleData] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const fetchAnalytics = async () => {
@@ -50,6 +51,7 @@ export default function AnalyticsPage() {
       const data = await response.json()
       setSummary(data.summary)
       setIsMockData(data.isMockData)
+      setIsSampleData(data.isSampleData || false)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load analytics")
     } finally {
@@ -128,9 +130,9 @@ export default function AnalyticsPage() {
           <h1 className="text-2xl font-bold">Analytics</h1>
           <p className="text-muted-foreground">
             Track your content performance
-            {isMockData && (
+            {(isMockData || isSampleData) && (
               <Badge variant="outline" className="ml-2">
-                Sample Data
+                {isSampleData ? "Demo Data" : "Sample Data"}
               </Badge>
             )}
           </p>
@@ -333,13 +335,19 @@ export default function AnalyticsPage() {
         </CardContent>
       </Card>
 
-      {/* Mock Data Notice */}
-      {isMockData && (
+      {/* Sample/Mock Data Notice */}
+      {(isMockData || isSampleData) && (
         <Card className="border-dashed">
           <CardContent className="py-4 text-center text-sm text-muted-foreground">
-            <p>
-              Showing sample data. Real analytics will be displayed once Typefully API integration is complete.
-            </p>
+            {isSampleData ? (
+              <p>
+                Showing demo analytics data. Connect your social accounts to see your real engagement metrics.
+              </p>
+            ) : (
+              <p>
+                Showing sample data based on your published content. Real analytics will sync automatically.
+              </p>
+            )}
           </CardContent>
         </Card>
       )}

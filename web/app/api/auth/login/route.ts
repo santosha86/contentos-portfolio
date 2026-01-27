@@ -1,34 +1,28 @@
 import { NextRequest, NextResponse } from "next/server"
 import { supabaseDb } from "@/lib/supabase-db"
 import {
-  validateEmail,
   verifyPassword,
   generateSessionToken,
   createSessionObject,
   setSessionCookie,
-  isSessionExpired,
 } from "@/lib/auth"
+import { loginSchema } from "@/lib/validations"
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { email, password } = body
 
-    // Validate required fields
-    if (!email || !password) {
+    // Validate input with Zod
+    const parseResult = loginSchema.safeParse(body)
+    if (!parseResult.success) {
+      const errors = parseResult.error.issues.map((e) => e.message).join("; ")
       return NextResponse.json(
-        { error: "Email and password are required" },
+        { error: errors },
         { status: 400 }
       )
     }
 
-    // Validate email format
-    if (!validateEmail(email)) {
-      return NextResponse.json(
-        { error: "Invalid email format" },
-        { status: 400 }
-      )
-    }
+    const { email, password } = parseResult.data
 
     // Find user by email
     const user = await supabaseDb.getUserByEmail(email)
