@@ -1,4 +1,4 @@
-Phase,Task Group,Task ID,Task,Description,Priority,Status,Assigned To,Start Date,End Date,Notes
+Phase,Task Group,Task ID,Task,Description,Priority,Status,Assigned To,Start Date,End Date,Notes,Dependency
 Phase 1,Theme Management,P1-F1-01,Theme CRUD,Create/Read/Update/Delete themes,P0,Completed,Dev,,,MVP Feature
 Phase 1,Theme Management,P1-F1-02,Theme Descriptions,AI context for each theme,P0,Completed,Dev,,,MVP Feature
 Phase 1,Theme Management,P1-F1-03,Day Assignment,Assign themes to weekdays,P0,Completed,Dev,,,MVP Feature
@@ -176,16 +176,17 @@ Phase 3,Admin,P3-ADMIN-02,User Management Page,List all users with search/filter
 Phase 3,Admin,P3-ADMIN-03,Role Assignment UI,Assign/remove roles from users,P1,Pending,Dev,,,Dropdown to change user role
 Phase 3,Admin,P3-ADMIN-04,Data Ownership View,Show which user owns what data,P2,Pending,Dev,,,Content/pillars/settings count per user
 Phase 3,Admin,P3-ADMIN-05,Data Migration Tool,Reassign data between users,P2,Pending,Dev,,,Transfer content ownership
-Phase 3,Social,P3-SOCIAL-01,OAuth Infrastructure,Setup OAuth provider callbacks,P0,In Progress,Dev,2026-01-22,,LinkedIn and X/Twitter OAuth 2.0 setup - PRIORITIZED
-Phase 3,Social,P3-SOCIAL-02,LinkedIn OAuth Integration,Connect LinkedIn account directly,P0,Pending,Dev,,,Like Typefully - users connect their own LinkedIn
-Phase 3,Social,P3-SOCIAL-03,X/Twitter OAuth Integration,Connect X account directly,P0,Pending,Dev,,,Like Typefully - users connect their own X account
-Phase 3,Social,P3-SOCIAL-04,Social Accounts UI,Settings page for connected accounts,P0,Pending,Dev,,,Show connected accounts with disconnect option
-Phase 3,Social,P3-SOCIAL-05,Direct Publishing API,Publish to LinkedIn/X without Typefully,P0,Pending,Dev,,,Use user's connected accounts to publish directly
+Phase 3,Social,P3-SOCIAL-01,OAuth Infrastructure,Setup OAuth provider callbacks,P0,Blocked,Dev,2026-01-22,,LinkedIn and X/Twitter OAuth 2.0 setup - PRIORITIZED,LinkedIn/Twitter Developer API access required
+Phase 3,Social,P3-SOCIAL-02,LinkedIn OAuth Integration,Connect LinkedIn account directly,P0,Blocked,Dev,,,Like Typefully - users connect their own LinkedIn,LinkedIn Developer App + API approval required
+Phase 3,Social,P3-SOCIAL-03,X/Twitter OAuth Integration,Connect X account directly,P0,Blocked,Dev,,,Like Typefully - users connect their own X account,Twitter/X Developer App + API approval required
+Phase 3,Social,P3-SOCIAL-04,Social Accounts UI,Settings page for connected accounts,P0,Blocked,Dev,,,Show connected accounts with disconnect option,Depends on P3-SOCIAL-01/02/03
+Phase 3,Social,P3-SOCIAL-05,Direct Publishing API,Publish to LinkedIn/X without Typefully,P0,Blocked,Dev,,,Use user's connected accounts to publish directly,Depends on P3-SOCIAL-01/02/03
 Phase 3,Deployment,P3-DEPLOY-01,Vercel Deployment,Deploy to Vercel production,P0,Completed,Dev,2026-01-23,2026-01-23,Live at https://smautomation.vercel.app
 Phase 3,Deployment,P3-DEPLOY-02,GitHub Repository,Push code to GitHub,P0,Completed,Dev,2026-01-23,2026-01-23,https://github.com/santosha86/contentos
 Phase 3,Deployment,P3-DEPLOY-03,Environment Variables,Configure Vercel env vars,P0,Completed,Dev,2026-01-23,2026-01-23,Supabase/Claude/Typefully keys configured
 Phase 3,Deployment,P3-DEPLOY-04,Selective Typefully Posting,Only admin/owner can post to Typefully,P0,Completed,Dev,2026-01-23,2026-01-23,Other users save as scheduled without actual posting
-Phase 3,Deployment,P3-DEPLOY-05,Onboarding Logout Button,Add exit/logout to onboarding pages,P1,Completed,Dev,2026-01-23,2026-01-23,Users can exit during onboarding
+Phase 3,Deployment,P3-DEPLOY-05,Onboarding Logout Button,Add exit/logout to onboarding pages,P1,Completed,Dev,2026-01-23,2026-01-23,Users can exit during onboarding,
+Phase 3,Analytics,P3-ANALYTICS-01,Dummy Analytics for Users,Show mock analytics for non-owner users,P1,Pending,Dev,,,Owner sees real Typefully data; others see sample data,Typefully API analytics requires paid plan
 Phase 4,Environments,P4-ENV-01,Create Supabase Dev Project,Separate database for development,P1,Pending,Dev,,,contentos-dev project
 Phase 4,Environments,P4-ENV-02,Create Supabase Staging Project,Separate database for QA/staging,P1,Pending,Dev,,,contentos-staging project
 Phase 4,Environments,P4-ENV-03,Run Migrations on All Envs,Apply schema to dev/staging/prod,P1,Pending,Dev,,,001/002/003 migrations
