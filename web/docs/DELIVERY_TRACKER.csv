@@ -185,3 +185,11 @@ Phase 3,Deployment,P3-DEPLOY-01,Vercel Deployment,Deploy to Vercel production,P0
 Phase 3,Deployment,P3-DEPLOY-02,GitHub Repository,Push code to GitHub,P0,Completed,Dev,2026-01-23,2026-01-23,https://github.com/santosha86/contentos
 Phase 3,Deployment,P3-DEPLOY-03,Environment Variables,Configure Vercel env vars,P0,Completed,Dev,2026-01-23,2026-01-23,Supabase/Claude/Typefully keys configured
 Phase 3,Deployment,P3-DEPLOY-04,Selective Typefully Posting,Only admin/owner can post to Typefully,P0,Completed,Dev,2026-01-23,2026-01-23,Other users save as scheduled without actual posting
+Phase 3,Deployment,P3-DEPLOY-05,Onboarding Logout Button,Add exit/logout to onboarding pages,P1,Completed,Dev,2026-01-23,2026-01-23,Users can exit during onboarding
+Phase 4,Environments,P4-ENV-01,Create Supabase Dev Project,Separate database for development,P1,Pending,Dev,,,contentos-dev project
+Phase 4,Environments,P4-ENV-02,Create Supabase Staging Project,Separate database for QA/staging,P1,Pending,Dev,,,contentos-staging project
+Phase 4,Environments,P4-ENV-03,Run Migrations on All Envs,Apply schema to dev/staging/prod,P1,Pending,Dev,,,001/002/003 migrations
+Phase 4,Environments,P4-ENV-04,Git Branching Strategy,Create develop and staging branches,P1,Pending,Dev,,,main/staging/develop branches
+Phase 4,Environments,P4-ENV-05,Vercel Environment Config,Configure env vars per environment,P1,Pending,Dev,,,Separate Supabase/API keys per env
+Phase 4,Environments,P4-ENV-06,Branch Protection Rules,Protect main and staging branches,P2,Pending,Dev,,,Require PR reviews
+Phase 4,Environments,P4-ENV-07,CI/CD Pipeline,Automated testing before deploy,P2,Pending,Dev,,,GitHub Actions for tests
