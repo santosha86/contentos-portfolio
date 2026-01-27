@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session"
 import { ProgressIndicator } from "@/components/onboarding/progress-indicator"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Sparkles } from "lucide-react"
+import { OnboardingLogoutButton } from "@/components/onboarding/logout-button"
 
 export const metadata: Metadata = {
   title: "Setup - ContentOS",
@@ -39,8 +40,11 @@ export default async function OnboardingLayout({
               </div>
               <span className="text-lg font-semibold">ContentOS</span>
             </div>
-            <div className="text-sm text-muted-foreground">
-              Setting up as <span className="font-medium text-foreground">{session.user.name}</span>
+            <div className="flex items-center gap-4">
+              <span className="text-sm text-muted-foreground">
+                Setting up as <span className="font-medium text-foreground">{session.user.name || session.user.email}</span>
+              </span>
+              <OnboardingLogoutButton />
             </div>
           </div>
         </header>
