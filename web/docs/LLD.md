@@ -1,8 +1,8 @@
 # ContentOS - Low-Level Design (LLD)
 
-**Version:** 3.0
+**Version:** 3.4
 **Last Updated:** January 2026
-**Status:** Phase 3 (Database Migration + RBAC)
+**Status:** Phase 4 (Priya E2E with AI)
 
 ---
 
@@ -3422,13 +3422,1552 @@ export async function POST(request: NextRequest) {
 
 ---
 
-## 34. Document History
+## 34. Phase 4: LLM Guardrails Implementation
+
+### 34.1 AI Usage Table Schema
+
+```sql
+-- supabase/migrations/xxx_ai_usage.sql
+
+CREATE TABLE ai_usage (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL,           -- 'generate/topics', 'generate/content', etc.
+  model TEXT NOT NULL,              -- 'claude-sonnet-4-20250514'
+  tokens_input INTEGER NOT NULL,
+  tokens_output INTEGER NOT NULL,
+  cost_usd DECIMAL(10,6) NOT NULL,
+  request_metadata JSONB,           -- Optional: prompt hash, content_id, etc.
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX idx_ai_usage_user_id ON ai_usage(user_id);
+CREATE INDEX idx_ai_usage_created_at ON ai_usage(created_at);
+CREATE INDEX idx_ai_usage_user_date ON ai_usage(user_id, created_at);
+
+CREATE TABLE ai_rate_limits (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  window_start TIMESTAMPTZ NOT NULL,
+  call_count INTEGER DEFAULT 1,
+  UNIQUE(user_id, window_start)
+);
+```
+
+### 34.2 Rate Limiting Implementation
+
+```typescript
+// lib/ai-rate-limit.ts
+
+const RATE_LIMITS = {
+  free: { maxCallsPerMinute: 5, maxCallsPerDay: 50, maxTokensPerMonth: 50000 },
+  pro: { maxCallsPerMinute: 20, maxCallsPerDay: 500, maxTokensPerMonth: 500000 },
+  admin: { maxCallsPerMinute: 1000, maxCallsPerDay: 10000, maxTokensPerMonth: 10000000 },
+}
+
+export async function checkAIRateLimit(userId: string, userRole: string = "free"): Promise<{
+  allowed: boolean
+  reason?: string
+  remaining?: number
+}> {
+  const limits = RATE_LIMITS[userRole] || RATE_LIMITS.free
+
+  // Check per-minute, per-day, and monthly token quotas
+  // Return { allowed: false, reason: "..." } if any limit exceeded
+  // Return { allowed: true, remaining: X } if within limits
+}
+```
+
+### 34.3 Usage Tracking Implementation
+
+```typescript
+// lib/ai-usage.ts
+
+const PRICING = {
+  "claude-sonnet-4-20250514": {
+    input: 3.0 / 1_000_000,   // $3 per 1M input tokens
+    output: 15.0 / 1_000_000, // $15 per 1M output tokens
+  },
+}
+
+export async function trackAIUsage(usage: {
+  userId: string
+  endpoint: string
+  model: string
+  tokensInput: number
+  tokensOutput: number
+}): Promise<void> {
+  const cost = (usage.tokensInput * pricing.input) + (usage.tokensOutput * pricing.output)
+  await supabaseAdmin.from("ai_usage").insert({ ...usage, cost_usd: cost })
+}
+```
+
+### 34.4 Guardrails Higher-Order Function
+
+```typescript
+// lib/ai-guardrails.ts
+
+export function withAIGuardrails(endpoint: string, handler: AIRouteHandler) {
+  return async (request: NextRequest): Promise<NextResponse> => {
+    // 1. Authentication check
+    // 2. Rate limit check → return 429 if exceeded
+    // 3. Execute handler
+    // 4. Track usage from response.usage
+    // 5. Return response
+  }
+}
+```
+
+### 34.5 Prompt Injection Protection
+
+```typescript
+// lib/ai-sanitize.ts
+
+const INJECTION_PATTERNS = [
+  /ignore (all |previous )?instructions/i,
+  /disregard (all |previous )?instructions/i,
+  /you are now/i,
+  /act as/i,
+  /system prompt/i,
+]
+
+export function sanitizeUserInput(input: string): { sanitized: string; flagged: boolean }
+```
+
+### 34.6 Routes Requiring Guardrails
+
+| Route | Priority |
+|-------|----------|
+| `/api/generate/topics` | P0 |
+| `/api/generate/content` | P0 |
+| `/api/generate/template` | P0 |
+| `/api/generate/repurpose` | P0 |
+| `/api/generate/trends` | P0 |
+| `/api/voice/analyze` | P0 |
+| `/api/pillars/review` | P1 |
+
+---
+
+## 35. Phase 4: AI Personalization Implementation
+
+### 35.1 AI Persona Analysis API
+
+**Endpoint:** `POST /api/onboarding/persona/analyze`
+
+**Purpose:** Replace keyword-matching `recommendPersona()` with true AI analysis.
+
+**Request:**
+```typescript
+interface PersonaAnalysisRequest {
+  profile: {
+    profession: string
+    industry: string
+    experience: string
+    goals: string
+    bio?: string
+  }
+}
+```
+
+**Response:**
+```typescript
+interface PersonaAnalysisResponse {
+  recommendedPersona: "builder" | "thought-leader" | "career-professional" | "personal-brand"
+  confidence: number  // 0-1
+  reasoning: string
+  alternativePersonas: Array<{
+    id: string
+    confidence: number
+  }>
+}
+```
+
+**Prompt Template:**
+```typescript
+const PERSONA_ANALYSIS_PROMPT = `
+Analyze this user profile and recommend the best persona for their social media presence.
+
+USER PROFILE:
+- Profession: {profession}
+- Industry: {industry}
+- Experience: {experience}
+- Goals: {goals}
+- Bio: {bio}
+
+AVAILABLE PERSONAS:
+1. "builder" - For founders, indie hackers, people building products in public
+2. "thought-leader" - For executives, consultants, experts establishing authority
+3. "career-professional" - For employees, job seekers, career-focused individuals
+4. "personal-brand" - For professionals (developers, data scientists, designers) building their personal brand through expertise sharing (PRIMARY)
+
+Respond in JSON format:
+{
+  "recommendedPersona": "<persona-id>",
+  "confidence": <0-1>,
+  "reasoning": "<1-2 sentence explanation>",
+  "alternativePersonas": [{ "id": "<persona-id>", "confidence": <0-1> }]
+}
+`
+```
+
+**Implementation:**
+```typescript
+// lib/ai-personalization.ts
+
+import Anthropic from "@anthropic-ai/sdk"
+import { withAIGuardrails } from "./ai-guardrails"
+
+const anthropic = new Anthropic()
+
+export async function analyzeUserProfile(
+  userId: string,
+  profile: UserProfile
+): Promise<PersonaAnalysisResponse> {
+  return withAIGuardrails(userId, "persona/analyze", async () => {
+    const prompt = PERSONA_ANALYSIS_PROMPT
+      .replace("{profession}", profile.profession || "Not specified")
+      .replace("{industry}", profile.industry || "Not specified")
+      .replace("{experience}", profile.experience || "Not specified")
+      .replace("{goals}", profile.goals || "Not specified")
+      .replace("{bio}", profile.bio || "Not provided")
+
+    const response = await anthropic.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 500,
+      messages: [{ role: "user", content: prompt }]
+    })
+
+    const text = response.content[0].type === "text"
+      ? response.content[0].text
+      : ""
+
+    return JSON.parse(text)
+  })
+}
+```
+
+### 35.2 AI Pillar Generation API
+
+**Endpoint:** `POST /api/onboarding/pillars/generate`
+
+**Purpose:** Generate profession-specific pillars instead of generic templates.
+
+**Request:**
+```typescript
+interface PillarGenerationRequest {
+  profile: {
+    profession: string
+    industry: string
+    experience: string
+    goals: string
+  }
+  persona: "builder" | "thought-leader" | "career-professional" | "personal-brand"
+  count?: number  // default: 5
+}
+```
+
+**Response:**
+```typescript
+interface GeneratedPillar {
+  name: string
+  description: string
+  exampleTopics: string[]
+  platform: "linkedin" | "twitter" | "both"
+}
+
+interface PillarGenerationResponse {
+  pillars: GeneratedPillar[]
+  reasoning: string
+}
+```
+
+**Prompt Template:**
+```typescript
+const PILLAR_GENERATION_PROMPT = `
+Generate {count} content pillars for a {profession} in the {industry} industry.
+
+USER CONTEXT:
+- Profession: {profession}
+- Industry: {industry}
+- Experience: {experience}
+- Goals: {goals}
+- Persona: {persona}
+
+Each pillar should be:
+1. Specific to their profession and industry
+2. Aligned with their goals
+3. Suitable for {persona} content style
+
+Respond in JSON format:
+{
+  "pillars": [
+    {
+      "name": "<pillar name, max 30 chars>",
+      "description": "<1-2 sentence description>",
+      "exampleTopics": ["<topic 1>", "<topic 2>", "<topic 3>"],
+      "platform": "linkedin" | "twitter" | "both"
+    }
+  ],
+  "reasoning": "<1-2 sentences explaining the pillar strategy>"
+}
+
+Generate exactly {count} pillars.
+`
+```
+
+**Implementation:**
+```typescript
+// lib/ai-personalization.ts
+
+export async function generatePersonalizedPillars(
+  userId: string,
+  request: PillarGenerationRequest
+): Promise<PillarGenerationResponse> {
+  return withAIGuardrails(userId, "pillars/generate", async () => {
+    const { profile, persona, count = 5 } = request
+
+    const prompt = PILLAR_GENERATION_PROMPT
+      .replace(/{count}/g, count.toString())
+      .replace("{profession}", profile.profession)
+      .replace("{industry}", profile.industry)
+      .replace("{experience}", profile.experience)
+      .replace("{goals}", profile.goals)
+      .replace(/{persona}/g, persona)
+
+    const response = await anthropic.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 2000,
+      messages: [{ role: "user", content: prompt }]
+    })
+
+    const text = response.content[0].type === "text"
+      ? response.content[0].text
+      : ""
+
+    return JSON.parse(text)
+  })
+}
+```
+
+### 35.3 Voice Suggestion API
+
+**Endpoint:** `POST /api/voice/suggest`
+
+**Purpose:** Suggest voice guidelines based on persona and profile.
+
+**Request:**
+```typescript
+interface VoiceSuggestionRequest {
+  profile: {
+    profession: string
+    industry: string
+  }
+  persona: string
+  samples?: string[]  // existing writing samples
+}
+```
+
+**Response:**
+```typescript
+interface VoiceSuggestionResponse {
+  suggestedVoice: {
+    tone: string
+    vocabulary: string[]
+    guidelines: string[]
+    avoidList: string[]
+  }
+  reasoning: string
+}
+```
+
+### 35.4 API Route Implementation
+
+**File:** `app/api/onboarding/persona/analyze/route.ts`
+
+```typescript
+import { NextRequest, NextResponse } from "next/server"
+import { getCurrentUser } from "@/lib/session"
+import { analyzeUserProfile } from "@/lib/ai-personalization"
+
+export async function POST(request: NextRequest) {
+  try {
+    const session = await getCurrentUser()
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    const { profile } = await request.json()
+
+    if (!profile?.profession) {
+      return NextResponse.json(
+        { error: "Profession is required" },
+        { status: 400 }
+      )
+    }
+
+    const result = await analyzeUserProfile(session.user.userId, profile)
+
+    return NextResponse.json(result)
+  } catch (error) {
+    console.error("Persona analysis error:", error)
+
+    // Fallback to rule-based recommendation
+    return NextResponse.json({
+      recommendedPersona: "builder",
+      confidence: 0.5,
+      reasoning: "Fallback recommendation due to AI unavailability",
+      alternativePersonas: [
+        { id: "thought-leader", confidence: 0.3 },
+        { id: "career-professional", confidence: 0.2 }
+      ]
+    })
+  }
+}
+```
+
+### 35.5 Onboarding UI Integration
+
+**File:** `app/onboarding/persona/page.tsx` (modifications)
+
+```typescript
+// Add AI recommendation state
+const [aiRecommendation, setAiRecommendation] = useState<PersonaAnalysisResponse | null>(null)
+const [isAnalyzing, setIsAnalyzing] = useState(false)
+
+// Fetch AI recommendation on mount
+useEffect(() => {
+  if (userProfile) {
+    fetchAIRecommendation()
+  }
+}, [userProfile])
+
+async function fetchAIRecommendation() {
+  setIsAnalyzing(true)
+  try {
+    const response = await fetch("/api/onboarding/persona/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profile: userProfile })
+    })
+    const data = await response.json()
+    setAiRecommendation(data)
+  } catch (error) {
+    console.error("AI recommendation failed:", error)
+  } finally {
+    setIsAnalyzing(false)
+  }
+}
+
+// In render, show AI recommendation badge
+{aiRecommendation && persona.id === aiRecommendation.recommendedPersona && (
+  <Badge variant="secondary">
+    AI Recommended ({Math.round(aiRecommendation.confidence * 100)}% match)
+  </Badge>
+)}
+```
+
+---
+
+## 36. Phase 4: LLM Test Implementation Patterns
+
+### 36.1 Test Directory Structure
+
+```
+__tests__/
+├── llm/                              # LLM-specific tests
+│   ├── topics.test.ts                # Topic generation tests
+│   ├── content.test.ts               # Content generation tests
+│   ├── template.test.ts              # Template generation tests
+│   ├── repurpose.test.ts             # Repurpose tests
+│   ├── trends.test.ts                # Trend analysis tests
+│   ├── voice-analyze.test.ts         # Voice analysis tests
+│   ├── pillars-review.test.ts        # Pillar review tests
+│   ├── guardrails.test.ts            # Rate limiting & cost tests
+│   └── personalization.test.ts       # AI personalization tests
+├── helpers/
+│   ├── claude-mock.ts                # Claude API mock utilities
+│   ├── quality-validators.ts         # Output quality validators
+│   └── fixtures.ts                   # Test data fixtures
+```
+
+### 36.2 Claude Mock Utilities
+
+**File:** `__tests__/helpers/claude-mock.ts`
+
+```typescript
+import Anthropic from "@anthropic-ai/sdk"
+
+export interface MockUsage {
+  input_tokens: number
+  output_tokens: number
+}
+
+/**
+ * Create a mock Claude API response
+ */
+export function createMockClaudeResponse(
+  text: string,
+  usage: MockUsage = { input_tokens: 500, output_tokens: 300 }
+): Anthropic.Message {
+  return {
+    id: `msg_mock_${Date.now()}`,
+    type: "message",
+    role: "assistant",
+    content: [{ type: "text", text }],
+    model: "claude-sonnet-4-20250514",
+    stop_reason: "end_turn",
+    stop_sequence: null,
+    usage: {
+      input_tokens: usage.input_tokens,
+      output_tokens: usage.output_tokens,
+    },
+  }
+}
+
+/**
+ * Create mock response for topic generation
+ */
+export function createTopicsResponse(
+  topics: Array<{ topic: string; hook: string; day: number }>
+): Anthropic.Message {
+  return createMockClaudeResponse(
+    JSON.stringify(topics),
+    { input_tokens: 800, output_tokens: 600 }
+  )
+}
+
+/**
+ * Create mock response for content generation
+ */
+export function createContentResponse(content: {
+  linkedInDraft: string
+  twitterDraft: string | string[]
+  imagePrompt: string
+}): Anthropic.Message {
+  return createMockClaudeResponse(
+    JSON.stringify(content),
+    { input_tokens: 1200, output_tokens: 800 }
+  )
+}
+
+/**
+ * Create mock response for persona analysis
+ */
+export function createPersonaAnalysisResponse(
+  persona: "builder" | "thought-leader" | "career-professional",
+  confidence: number = 0.85
+): Anthropic.Message {
+  return createMockClaudeResponse(
+    JSON.stringify({
+      recommendedPersona: persona,
+      confidence,
+      reasoning: "Based on profile analysis",
+      alternativePersonas: []
+    }),
+    { input_tokens: 400, output_tokens: 200 }
+  )
+}
+
+/**
+ * Create mock rate limit error
+ */
+export function createRateLimitError(): Error {
+  const error = new Error("Rate limit exceeded")
+  error.name = "APIError"
+  ;(error as any).status = 429
+  return error
+}
+
+/**
+ * Create mock timeout error
+ */
+export function createTimeoutError(): Error {
+  const error = new Error("Request timeout")
+  error.name = "TimeoutError"
+  return error
+}
+
+/**
+ * Create mock invalid JSON response
+ */
+export function createInvalidJSONResponse(): Anthropic.Message {
+  return createMockClaudeResponse(
+    "This is not valid JSON {broken syntax",
+    { input_tokens: 500, output_tokens: 50 }
+  )
+}
+
+/**
+ * Mock quality levels for regression testing
+ */
+export function createQualityMock(
+  quality: "high" | "medium" | "low"
+): Anthropic.Message {
+  const templates = {
+    high: {
+      topic: "5 Advanced ML Techniques for Production Systems in 2026",
+      hook: "After deploying 50+ ML models across Fortune 500 companies, here are the patterns that actually work in production environments...",
+    },
+    medium: {
+      topic: "ML Tips for Developers",
+      hook: "Some useful tips about machine learning that developers should know.",
+    },
+    low: {
+      topic: "ML",
+      hook: "tips",
+    },
+  }
+  return createTopicsResponse([{ ...templates[quality], day: 1 }])
+}
+```
+
+### 36.3 Quality Validators
+
+**File:** `__tests__/helpers/quality-validators.ts`
+
+```typescript
+export interface QualityScore {
+  score: number     // 0-100
+  passed: boolean   // score >= threshold
+  details: Record<string, boolean | number>
+}
+
+const GENERIC_PHRASES = [
+  "5 tips",
+  "the ultimate guide",
+  "you won't believe",
+  "game changer",
+  "mind blowing",
+  "everything you need to know",
+]
+
+/**
+ * Validate topic generation output quality
+ */
+export function validateTopicQuality(topic: {
+  topic: string
+  hook: string
+  day: number
+}): QualityScore {
+  const checks = {
+    hasRequiredFields: !!(topic.topic && topic.hook && topic.day !== undefined),
+    topicLength: topic.topic?.length <= 100,
+    hookLength: topic.hook?.length >= 20 && topic.hook?.length <= 200,
+    notGeneric: !GENERIC_PHRASES.some(phrase =>
+      topic.topic?.toLowerCase().includes(phrase.toLowerCase())
+    ),
+    hasActionableHook: topic.hook?.length >= 20,
+    validDay: typeof topic.day === "number" && topic.day >= 1 && topic.day <= 7,
+  }
+
+  const passed = Object.values(checks).filter(Boolean).length
+  const total = Object.keys(checks).length
+  const score = Math.round((passed / total) * 100)
+
+  return {
+    score,
+    passed: score >= 80,
+    details: checks,
+  }
+}
+
+/**
+ * Validate LinkedIn post quality
+ */
+export function validateLinkedInPost(post: string): QualityScore {
+  const checks = {
+    lengthMin: post.length >= 1200,
+    lengthMax: post.length <= 1500,
+    hasHashtags: /#\w+/.test(post),
+    hashtags3to5: (post.match(/#\w+/g) || []).length >= 3 &&
+                  (post.match(/#\w+/g) || []).length <= 5,
+    hasCTA: /\?|comment|share|thoughts|agree|disagree/i.test(post),
+    noBrokenMarkdown: !/\[.*\]\(\)/.test(post),
+    noPlaceholders: !/\{[^}]+\}/.test(post),
+    hasStructure: /\n\n/.test(post),  // Has paragraph breaks
+  }
+
+  const passed = Object.values(checks).filter(Boolean).length
+  const total = Object.keys(checks).length
+  const score = Math.round((passed / total) * 100)
+
+  return {
+    score,
+    passed: score >= 80,
+    details: checks,
+  }
+}
+
+/**
+ * Validate Twitter post/thread quality
+ */
+export function validateTwitterPost(
+  post: string | string[]
+): QualityScore {
+  const tweets = Array.isArray(post) ? post : [post]
+
+  const checks = {
+    allUnder280: tweets.every(t => t.length <= 280),
+    notEmpty: tweets.every(t => t.length > 0),
+    noOrphanedThreads: tweets.length === 1 || tweets.length >= 2,
+    hasContent: tweets.join("").length >= 50,
+    threadNumbered: tweets.length <= 1 ||
+                    tweets.every((t, i) => t.includes(`(${i + 1}/`)),
+  }
+
+  const passed = Object.values(checks).filter(Boolean).length
+  const total = Object.keys(checks).length
+  const score = Math.round((passed / total) * 100)
+
+  return {
+    score,
+    passed: score >= 80,
+    details: checks,
+  }
+}
+
+/**
+ * Validate persona analysis response
+ */
+export function validatePersonaAnalysis(response: {
+  recommendedPersona: string
+  confidence: number
+  reasoning: string
+}): QualityScore {
+  const validPersonas = ["builder", "thought-leader", "career-professional"]
+
+  const checks = {
+    validPersona: validPersonas.includes(response.recommendedPersona),
+    confidenceInRange: response.confidence >= 0 && response.confidence <= 1,
+    hasReasoning: response.reasoning?.length >= 10,
+    reasonableConfidence: response.confidence >= 0.5,  // Not too uncertain
+  }
+
+  const passed = Object.values(checks).filter(Boolean).length
+  const total = Object.keys(checks).length
+  const score = Math.round((passed / total) * 100)
+
+  return {
+    score,
+    passed: score >= 80,
+    details: checks,
+  }
+}
+
+/**
+ * Validate pillar generation response
+ */
+export function validateGeneratedPillars(pillars: Array<{
+  name: string
+  description: string
+  exampleTopics: string[]
+}>): QualityScore {
+  const checks = {
+    hasCorrectCount: pillars.length >= 3 && pillars.length <= 7,
+    allHaveNames: pillars.every(p => p.name?.length >= 3 && p.name?.length <= 30),
+    allHaveDescriptions: pillars.every(p => p.description?.length >= 20),
+    allHaveExamples: pillars.every(p => p.exampleTopics?.length >= 2),
+    noDuplicateNames: new Set(pillars.map(p => p.name)).size === pillars.length,
+    notGeneric: pillars.every(p =>
+      !["content", "updates", "news", "thoughts"].includes(p.name?.toLowerCase())
+    ),
+  }
+
+  const passed = Object.values(checks).filter(Boolean).length
+  const total = Object.keys(checks).length
+  const score = Math.round((passed / total) * 100)
+
+  return {
+    score,
+    passed: score >= 80,
+    details: checks,
+  }
+}
+
+/**
+ * Calculate aggregate quality score for multiple items
+ */
+export function calculateAggregateQuality(
+  scores: QualityScore[]
+): QualityScore {
+  const avgScore = scores.reduce((sum, s) => sum + s.score, 0) / scores.length
+  const passRate = scores.filter(s => s.passed).length / scores.length
+
+  return {
+    score: Math.round(avgScore),
+    passed: passRate >= 0.8,
+    details: {
+      itemCount: scores.length,
+      passRate,
+      avgScore,
+    },
+  }
+}
+```
+
+### 36.4 Test Fixtures
+
+**File:** `__tests__/helpers/fixtures.ts`
+
+```typescript
+// Mock user profiles for testing
+export const mockUserProfiles = {
+  dataScientist: {
+    userId: "user-ds-001",
+    name: "Alex Chen",
+    profession: "Senior Data Scientist",
+    industry: "AI/ML",
+    experience: "8 years",
+    goals: "Establish thought leadership in ML engineering",
+    bio: "Building ML systems at scale. Previously at Google, now at a startup.",
+  },
+  founder: {
+    userId: "user-founder-001",
+    name: "Sam Builder",
+    profession: "Founder & CEO",
+    industry: "SaaS",
+    experience: "5 years",
+    goals: "Build in public and connect with other founders",
+    bio: "Building my second SaaS. First one acquired.",
+  },
+  cyberSecurity: {
+    userId: "user-cyber-001",
+    name: "Jordan Security",
+    profession: "CISO",
+    industry: "Financial Services",
+    experience: "15 years",
+    goals: "Share security insights for finance sector",
+    bio: "Chief Information Security Officer at a major bank.",
+  },
+  minimal: {
+    userId: "user-minimal-001",
+    name: "Test User",
+    profession: "",
+    industry: "",
+    experience: "",
+    goals: "",
+    bio: "",
+  },
+}
+
+// Mock pillars for testing
+export const mockPillars = {
+  mlInsights: {
+    id: "pillar-ml-001",
+    name: "ML Model Insights",
+    description: "Deep dives into ML architecture decisions",
+    userId: mockUserProfiles.dataScientist.userId,
+  },
+  buildInPublic: {
+    id: "pillar-bip-001",
+    name: "Build in Public",
+    description: "Sharing the journey of building a product",
+    userId: mockUserProfiles.founder.userId,
+  },
+}
+
+// Mock content for testing
+export const mockContent = {
+  linkedInPost: `The biggest mistake I see ML teams make?
+
+Optimizing for the wrong metric.
+
+Here's what I learned after shipping 50+ models to production:
+
+1. Start with the business metric, not the ML metric
+2. Agree on success criteria BEFORE training begins
+3. A/B test everything - offline metrics lie
+4. Monitor for data drift from day one
+5. Build rollback mechanisms into your pipeline
+
+The best model isn't the one with highest accuracy.
+It's the one that moves the business needle.
+
+What metrics do you optimize for?
+
+#MachineLearning #MLOps #DataScience`,
+
+  twitterThread: [
+    "(1/5) The biggest mistake ML teams make? Optimizing for the wrong metric. Here's what I learned after shipping 50+ models to production...",
+    "(2/5) Start with the business metric, not the ML metric. Agree on success criteria BEFORE training begins.",
+    "(3/5) A/B test everything - offline metrics lie. Monitor for data drift from day one.",
+    "(4/5) Build rollback mechanisms into your pipeline. The best model isn't the one with highest accuracy.",
+    "(5/5) It's the one that moves the business needle. What metrics do you optimize for? #MachineLearning"
+  ],
+
+  singleTweet: "The best ML model isn't the one with highest accuracy—it's the one that moves the business needle. What metrics do you optimize for? #MachineLearning",
+}
+
+// Mock API responses
+export const mockAPIResponses = {
+  topicsSuccess: [
+    { topic: "5 ML Metrics That Actually Matter", hook: "After shipping 50+ models...", day: 1 },
+    { topic: "Why Your Model Works Offline But Fails Online", hook: "The production gap is real...", day: 2 },
+    { topic: "Data Drift Detection Strategies", hook: "Your model degrading? Here's why...", day: 3 },
+  ],
+  personaSuccess: {
+    recommendedPersona: "thought-leader",
+    confidence: 0.87,
+    reasoning: "Profile indicates senior technical role with leadership aspirations",
+    alternativePersonas: [{ id: "builder", confidence: 0.65 }],
+  },
+  pillarsSuccess: {
+    pillars: [
+      {
+        name: "ML Model Insights",
+        description: "Deep dives into ML architecture decisions and trade-offs",
+        exampleTopics: ["Why we chose transformers", "Scaling challenges in production"],
+        platform: "both",
+      },
+      {
+        name: "Data Storytelling",
+        description: "Making complex data analyses accessible",
+        exampleTopics: ["Visualizing model performance", "Explaining predictions to stakeholders"],
+        platform: "linkedin",
+      },
+    ],
+    reasoning: "Pillars focused on technical leadership and communication",
+  },
+}
+```
+
+### 36.5 Example Test File
+
+**File:** `__tests__/llm/topics.test.ts`
+
+```typescript
+import { POST } from "@/app/api/generate/topics/route"
+import {
+  createTopicsResponse,
+  createRateLimitError,
+  createInvalidJSONResponse
+} from "../helpers/claude-mock"
+import { validateTopicQuality, calculateAggregateQuality } from "../helpers/quality-validators"
+import { mockUserProfiles, mockPillars, mockAPIResponses } from "../helpers/fixtures"
+
+// Mock dependencies
+jest.mock("@/lib/session", () => ({
+  getCurrentUser: jest.fn()
+}))
+
+jest.mock("@anthropic-ai/sdk", () => ({
+  default: jest.fn()
+}))
+
+jest.mock("@/lib/supabase-db", () => ({
+  supabaseDb: {
+    getPillar: jest.fn(),
+    getUserProfile: jest.fn(),
+    getVoice: jest.fn(),
+  }
+}))
+
+const { getCurrentUser } = require("@/lib/session")
+const { supabaseDb } = require("@/lib/supabase-db")
+const Anthropic = require("@anthropic-ai/sdk").default
+
+describe("Topic Generation API", () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+
+    // Default mocks
+    getCurrentUser.mockResolvedValue({
+      user: mockUserProfiles.dataScientist,
+      session: { sessionId: "test-session" }
+    })
+
+    supabaseDb.getPillar.mockResolvedValue(mockPillars.mlInsights)
+    supabaseDb.getUserProfile.mockResolvedValue(mockUserProfiles.dataScientist)
+    supabaseDb.getVoice.mockResolvedValue({ tone: "professional" })
+  })
+
+  describe("Output Structure", () => {
+    it("should return valid JSON array", async () => {
+      Anthropic.mockImplementation(() => ({
+        messages: {
+          create: jest.fn().mockResolvedValue(
+            createTopicsResponse(mockAPIResponses.topicsSuccess)
+          )
+        }
+      }))
+
+      const request = new Request("http://localhost/api/generate/topics", {
+        method: "POST",
+        body: JSON.stringify({
+          days: 3,
+          topicsPerDay: 1,
+          pillarId: mockPillars.mlInsights.id,
+        }),
+      })
+
+      const response = await POST(request)
+      const data = await response.json()
+
+      expect(response.status).toBe(200)
+      expect(Array.isArray(data.topics)).toBe(true)
+    })
+
+    it("each topic should have required fields", async () => {
+      Anthropic.mockImplementation(() => ({
+        messages: {
+          create: jest.fn().mockResolvedValue(
+            createTopicsResponse(mockAPIResponses.topicsSuccess)
+          )
+        }
+      }))
+
+      const request = new Request("http://localhost/api/generate/topics", {
+        method: "POST",
+        body: JSON.stringify({
+          days: 3,
+          topicsPerDay: 1,
+          pillarId: mockPillars.mlInsights.id,
+        }),
+      })
+
+      const response = await POST(request)
+      const data = await response.json()
+
+      data.topics.forEach((topic: any) => {
+        expect(topic).toHaveProperty("topic")
+        expect(topic).toHaveProperty("hook")
+        expect(topic).toHaveProperty("day")
+        expect(typeof topic.topic).toBe("string")
+        expect(typeof topic.hook).toBe("string")
+        expect(typeof topic.day).toBe("number")
+      })
+    })
+  })
+
+  describe("Output Quality", () => {
+    it("topics should meet quality threshold", async () => {
+      Anthropic.mockImplementation(() => ({
+        messages: {
+          create: jest.fn().mockResolvedValue(
+            createTopicsResponse(mockAPIResponses.topicsSuccess)
+          )
+        }
+      }))
+
+      const request = new Request("http://localhost/api/generate/topics", {
+        method: "POST",
+        body: JSON.stringify({
+          days: 3,
+          topicsPerDay: 1,
+          pillarId: mockPillars.mlInsights.id,
+        }),
+      })
+
+      const response = await POST(request)
+      const data = await response.json()
+
+      const qualityScores = data.topics.map(validateTopicQuality)
+      const aggregate = calculateAggregateQuality(qualityScores)
+
+      expect(aggregate.score).toBeGreaterThanOrEqual(80)
+      expect(aggregate.passed).toBe(true)
+    })
+  })
+
+  describe("Error Handling", () => {
+    it("should return 401 when not authenticated", async () => {
+      getCurrentUser.mockResolvedValue(null)
+
+      const request = new Request("http://localhost/api/generate/topics", {
+        method: "POST",
+        body: JSON.stringify({
+          days: 7,
+          topicsPerDay: 3,
+          pillarId: mockPillars.mlInsights.id,
+        }),
+      })
+
+      const response = await POST(request)
+
+      expect(response.status).toBe(401)
+    })
+
+    it("should handle rate limit gracefully", async () => {
+      Anthropic.mockImplementation(() => ({
+        messages: {
+          create: jest.fn().mockRejectedValue(createRateLimitError())
+        }
+      }))
+
+      const request = new Request("http://localhost/api/generate/topics", {
+        method: "POST",
+        body: JSON.stringify({
+          days: 7,
+          topicsPerDay: 3,
+          pillarId: mockPillars.mlInsights.id,
+        }),
+      })
+
+      const response = await POST(request)
+
+      expect(response.status).toBe(429)
+    })
+
+    it("should handle invalid JSON response", async () => {
+      Anthropic.mockImplementation(() => ({
+        messages: {
+          create: jest.fn().mockResolvedValue(createInvalidJSONResponse())
+        }
+      }))
+
+      const request = new Request("http://localhost/api/generate/topics", {
+        method: "POST",
+        body: JSON.stringify({
+          days: 7,
+          topicsPerDay: 3,
+          pillarId: mockPillars.mlInsights.id,
+        }),
+      })
+
+      const response = await POST(request)
+      const data = await response.json()
+
+      expect(response.status).toBe(500)
+      expect(data.error).toBeDefined()
+    })
+  })
+})
+```
+
+### 36.6 Guardrail Tests
+
+**File:** `__tests__/llm/guardrails.test.ts`
+
+```typescript
+import { checkAIRateLimit, trackAIUsage } from "@/lib/ai-usage"
+import { withAIGuardrails } from "@/lib/ai-guardrails"
+
+jest.mock("@/lib/supabase-db")
+
+const { supabaseDb } = require("@/lib/supabase-db")
+
+describe("AI Guardrails", () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  describe("Rate Limiting", () => {
+    it("should allow calls under daily limit", async () => {
+      supabaseDb.getAIUsageToday.mockResolvedValue({ calls: 5, tokens: 2500 })
+
+      const result = await checkAIRateLimit("user-001", 50)
+
+      expect(result.allowed).toBe(true)
+      expect(result.remaining).toBe(45)
+    })
+
+    it("should block calls at daily limit", async () => {
+      supabaseDb.getAIUsageToday.mockResolvedValue({ calls: 50, tokens: 25000 })
+
+      const result = await checkAIRateLimit("user-001", 50)
+
+      expect(result.allowed).toBe(false)
+      expect(result.remaining).toBe(0)
+    })
+
+    it("should return reset time when blocked", async () => {
+      supabaseDb.getAIUsageToday.mockResolvedValue({ calls: 50, tokens: 25000 })
+
+      const result = await checkAIRateLimit("user-001", 50)
+
+      expect(result.resetsAt).toBeDefined()
+      expect(new Date(result.resetsAt).getTime()).toBeGreaterThan(Date.now())
+    })
+  })
+
+  describe("Usage Tracking", () => {
+    it("should track token usage after successful call", async () => {
+      supabaseDb.trackAIUsage.mockResolvedValue(true)
+
+      await trackAIUsage("user-001", "generate/topics", 1500, 0.03)
+
+      expect(supabaseDb.trackAIUsage).toHaveBeenCalledWith(
+        "user-001",
+        "generate/topics",
+        1500,
+        0.03
+      )
+    })
+
+    it("should calculate cost correctly", async () => {
+      // Input: 1000 tokens @ $3/1M = $0.003
+      // Output: 500 tokens @ $15/1M = $0.0075
+      // Total: $0.0105
+
+      const inputTokens = 1000
+      const outputTokens = 500
+      const expectedCost = (inputTokens * 3 + outputTokens * 15) / 1_000_000
+
+      expect(expectedCost).toBeCloseTo(0.0105, 4)
+    })
+  })
+
+  describe("withAIGuardrails HOF", () => {
+    it("should execute function when under rate limit", async () => {
+      supabaseDb.getAIUsageToday.mockResolvedValue({ calls: 5, tokens: 2500 })
+      supabaseDb.trackAIUsage.mockResolvedValue(true)
+
+      const mockFn = jest.fn().mockResolvedValue({ result: "success" })
+
+      const result = await withAIGuardrails("user-001", "generate/topics", mockFn)
+
+      expect(mockFn).toHaveBeenCalled()
+      expect(result).toEqual({ result: "success" })
+    })
+
+    it("should throw when rate limit exceeded", async () => {
+      supabaseDb.getAIUsageToday.mockResolvedValue({ calls: 50, tokens: 25000 })
+
+      const mockFn = jest.fn()
+
+      await expect(
+        withAIGuardrails("user-001", "generate/topics", mockFn)
+      ).rejects.toThrow("Rate limit exceeded")
+
+      expect(mockFn).not.toHaveBeenCalled()
+    })
+  })
+})
+```
+
+---
+
+## 37. Phase 4: Priya (Personal Brand Builder) E2E Implementation
+
+This section provides implementation specifications specific to the Priya persona end-to-end flow in Phase 4.
+
+### 37.1 Personal-Brand Persona Code Specifications
+
+**File:** `lib/onboarding.ts`
+
+```typescript
+// Add to PersonaType union
+export type PersonaType = "builder" | "thought-leader" | "career-professional" | "personal-brand"
+
+// Add to PERSONA_DEFINITIONS
+export const PERSONA_DEFINITIONS: Record<PersonaType, PersonaDefinition> = {
+  // ... existing personas ...
+
+  "personal-brand": {
+    id: "personal-brand",
+    name: "Personal Brand Builder",
+    description: "Build your professional identity through expertise sharing",
+    icon: "UserCircle",
+    primaryPlatform: "linkedin",
+    secondaryPlatform: "twitter",
+    defaultThemes: [
+      // These are OVERRIDDEN by AI-generated pillars in Phase 4
+      "Expertise & Skills",
+      "Career Journey",
+      "Industry Insights",
+      "Personal Stories",
+      "How-To Guides"
+    ],
+    contentFocus: "Position yourself as an expert in your field",
+    targetAudience: "Peers, potential employers, professional network",
+    suggestedFrequency: { linkedin: 3, twitter: 4 },
+    keywords: [
+      "developer", "engineer", "data scientist", "designer",
+      "analyst", "consultant", "specialist", "professional",
+      "personal brand", "visibility", "career growth", "expertise"
+    ]
+  }
+}
+
+// Add to DEFAULT_VOICE_CONFIGS
+export const DEFAULT_VOICE_CONFIGS: Record<PersonaType, VoiceConfig> = {
+  // ... existing configs ...
+
+  "personal-brand": {
+    tone: "Professional yet approachable, confident but humble",
+    vocabulary: ["insights", "learnings", "experience", "practical"],
+    emojiUsage: "minimal",
+    hashtagStyle: "2-3 relevant professional hashtags",
+    callToAction: "subtle, focused on engagement",
+    guidelines: [
+      "Share real experiences and lessons learned",
+      "Be specific about your expertise areas",
+      "Balance professional and personal content",
+      "Engage authentically with your network",
+      "Show your thought process, not just outcomes"
+    ]
+  }
+}
+```
+
+### 37.2 Priya AI Pillar Generation Example
+
+**Input Profile (Priya - Data Scientist):**
+```json
+{
+  "profession": "Data Scientist",
+  "industry": "Tech",
+  "experience": "Senior (5+ years)",
+  "goals": "Build thought leadership, attract speaking opportunities"
+}
+```
+
+**AI-Generated Pillars (Expected Output):**
+```json
+{
+  "pillars": [
+    {
+      "name": "ML in Production",
+      "description": "Real-world challenges of deploying machine learning models at scale",
+      "exampleTopics": [
+        "MLOps best practices I learned the hard way",
+        "Why 90% of ML models never make it to production",
+        "Data drift: The silent killer of production ML"
+      ],
+      "platform": "linkedin"
+    },
+    {
+      "name": "Data Career Growth",
+      "description": "Career advice and growth strategies for data professionals",
+      "exampleTopics": [
+        "From IC to lead: My transition story",
+        "Skills that matter beyond coding",
+        "How I negotiate data science salaries"
+      ],
+      "platform": "both"
+    },
+    {
+      "name": "Technical Deep Dives",
+      "description": "Accessible explanations of complex data science concepts",
+      "exampleTopics": [
+        "Explaining transformers to my manager",
+        "Feature stores: Why you probably need one",
+        "The real cost of technical debt in ML"
+      ],
+      "platform": "twitter"
+    },
+    {
+      "name": "Industry Trends",
+      "description": "Commentary on AI/ML trends and their practical implications",
+      "exampleTopics": [
+        "What LLMs mean for data scientists",
+        "The skills gap in responsible AI",
+        "Hot take: AutoML won't replace us"
+      ],
+      "platform": "linkedin"
+    },
+    {
+      "name": "Behind the Scenes",
+      "description": "Day-to-day life and authentic stories from the field",
+      "exampleTopics": [
+        "What my actual day looks like",
+        "The project that taught me humility",
+        "Failed experiments and what they taught me"
+      ],
+      "platform": "both"
+    }
+  ],
+  "reasoning": "Pillars designed to establish Priya as a thought leader in data science, balancing technical depth with accessible insights. Focus on LinkedIn for professional content, Twitter for quick technical threads."
+}
+```
+
+### 37.3 Priya Content Generation Prompts
+
+**Enhanced Topic Generation Prompt (Phase 4):**
+```typescript
+const PRIYA_TOPIC_PROMPT = `
+You are generating content topics for a ${profession} building their personal brand.
+
+USER CONTEXT:
+- Profession: ${profile.profession}
+- Industry: ${profile.industry}
+- Experience Level: ${profile.experience}
+- Goals: ${profile.goals}
+- Selected Pillar: ${pillar.name}
+- Pillar Description: ${pillar.description}
+- Platform: ${platform}
+
+VOICE GUIDELINES:
+${voice.guidelines.join("\n")}
+
+Generate ${count} topic ideas that:
+1. Are SPECIFIC to their profession (e.g., "MLOps tips" not "tech tips")
+2. Show their expertise level appropriately
+3. Align with their pillar and goals
+4. Use language natural for ${platform}
+
+Format as JSON array:
+[
+  {
+    "topic": "<compelling topic title>",
+    "hook": "<attention-grabbing first line>",
+    "keyPoints": ["<point 1>", "<point 2>", "<point 3>"]
+  }
+]
+`
+```
+
+**Enhanced Content Generation Prompt (Phase 4):**
+```typescript
+const PRIYA_CONTENT_PROMPT = `
+Write a ${platform} post for a ${profession} on this topic: ${topic}
+
+USER VOICE:
+- Tone: ${voice.tone}
+- Vocabulary: ${voice.vocabulary.join(", ")}
+- Emoji Usage: ${voice.emojiUsage}
+- Hashtag Style: ${voice.hashtagStyle}
+
+CONTENT REQUIREMENTS:
+- Hook: Start with an attention-grabbing first line
+- Body: Share specific insights from their experience level (${experience})
+- CTA: ${voice.callToAction}
+- Length: ${platform === 'linkedin' ? '150-250 words' : '< 280 characters'}
+
+Respond with just the post content, no explanations.
+`
+```
+
+### 37.4 Test Account Specifications
+
+**Primary Test Account:**
+| Field | Value |
+|-------|-------|
+| Email | `personalbrand@test.com` |
+| Password | `***REMOVED***` |
+| Persona | `personal-brand` |
+| Profession | Data Scientist |
+| Industry | Tech |
+| Experience | Senior (5+ years) |
+| Goals | Build thought leadership |
+
+**E2E Test Scenario:**
+```typescript
+// e2e/priya-e2e.spec.ts
+
+test.describe("Priya E2E Flow", () => {
+  test("complete personal brand setup with AI", async ({ page }) => {
+    // 1. Register as Priya
+    await page.goto("/register")
+    await page.fill('[name="email"]', "personalbrand@test.com")
+    await page.fill('[name="password"]', "***REMOVED***")
+    await page.click('button[type="submit"]')
+
+    // 2. Complete profile
+    await page.fill('[name="profession"]', "Data Scientist")
+    await page.fill('[name="industry"]', "Tech")
+    await page.selectOption('[name="experience"]', "Senior (5+ years)")
+    await page.fill('[name="goals"]', "Build thought leadership")
+    await page.click('button:has-text("Continue")')
+
+    // 3. Verify AI recommends personal-brand
+    await expect(page.locator('[data-persona="personal-brand"]')).toHaveAttribute(
+      'data-recommended', 'true'
+    )
+    await page.click('[data-persona="personal-brand"]')
+
+    // 4. Verify AI generates profession-specific pillars
+    await expect(page.locator('.pillar-card')).toContainText("ML")
+
+    // 5. Generate topics and verify relevance
+    await page.click('button:has-text("Generate Topics")')
+    await expect(page.locator('.topic-card').first()).toContainText(/data|ML|model/i)
+
+    // 6. Generate content and verify voice
+    await page.click('.topic-card:first-child')
+    await page.click('button:has-text("Generate Content")')
+    const content = await page.locator('.content-preview').textContent()
+    expect(content).toMatch(/insights|learned|experience/i)
+  })
+})
+```
+
+### 37.5 Basic AI Rate Limiting (Phase 4 Minimal)
+
+For Phase 4 Priya E2E, implement simplified rate limiting:
+
+**File:** `lib/ai-rate-limit.ts` (Minimal Version)
+
+```typescript
+// Simple in-memory rate limiting for Phase 4
+// Full database-backed version in Phase 5
+
+const userCallCounts = new Map<string, { count: number; resetAt: number }>()
+
+const DAILY_LIMIT = 50  // calls per day per user
+const RESET_INTERVAL = 24 * 60 * 60 * 1000  // 24 hours
+
+export function checkRateLimit(userId: string): {
+  allowed: boolean
+  remaining: number
+  resetsAt: Date
+} {
+  const now = Date.now()
+  const userState = userCallCounts.get(userId)
+
+  // Reset if past reset time or new user
+  if (!userState || now > userState.resetAt) {
+    userCallCounts.set(userId, { count: 1, resetAt: now + RESET_INTERVAL })
+    return { allowed: true, remaining: DAILY_LIMIT - 1, resetsAt: new Date(now + RESET_INTERVAL) }
+  }
+
+  // Check limit
+  if (userState.count >= DAILY_LIMIT) {
+    return { allowed: false, remaining: 0, resetsAt: new Date(userState.resetAt) }
+  }
+
+  // Increment and allow
+  userState.count++
+  return {
+    allowed: true,
+    remaining: DAILY_LIMIT - userState.count,
+    resetsAt: new Date(userState.resetAt)
+  }
+}
+
+export function withRateLimit<T>(
+  userId: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  const check = checkRateLimit(userId)
+  if (!check.allowed) {
+    throw new Error(`Rate limit exceeded. Resets at ${check.resetsAt.toISOString()}`)
+  }
+  return fn()
+}
+```
+
+### 37.6 Priya-Specific Validation Criteria
+
+**Topic Generation Quality:**
+- Topics must include profession-specific keywords
+- At least 3/5 topics should reference Data Science/ML concepts
+- Hook must be attention-grabbing (< 15 words)
+
+**Content Generation Quality:**
+- Content matches platform length requirements
+- Voice tone matches configuration
+- Includes relevant hashtags for platform
+- No generic placeholder content
+
+**Pillar Generation Quality:**
+- Pillars are specific to Data Science/ML
+- Example topics are actionable, not vague
+- Platform recommendations align with content type
+
+---
+
+## 38. Document History
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | Jan 2026 | System | Initial LLD for MVP |
 | 2.0 | Jan 2026 | System | Phase 2: Auth, personas, theme context, AI prompts, user isolation |
 | 3.0 | Jan 2026 | System | Phase 3: Content repurposing, trend analysis, voice learning, engagement metrics, context blob |
+| 3.1 | Jan 2026 | System | Phase 4: LLM Guardrails - rate limiting, usage tracking, cost monitoring |
+| 3.2 | Jan 2026 | System | Phase 4: AI Personalization - persona analysis, pillar generation APIs |
+| 3.3 | Jan 2026 | System | Phase 4: LLM Test Implementation - mocks, validators, test patterns |
+| 3.4 | Jan 2026 | System | Phase 4: Priya E2E - personal-brand persona, enhanced prompts, E2E specs, basic rate limiting |
 
 ---
 

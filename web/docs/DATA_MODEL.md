@@ -1089,6 +1089,86 @@ Continue to route handler
 
 ---
 
+## 7B. Phase 4: LLM Guardrails Tables (NEW)
+
+### 7B.1 AI_Usage (LLM Cost Tracking)
+
+Tracks all AI API calls for rate limiting, cost monitoring, and usage analytics.
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| id | UUID | PK, DEFAULT gen_random_uuid() | Unique identifier |
+| user_id | UUID | FK → users(id), NOT NULL | User who made the call |
+| endpoint | TEXT | NOT NULL | API endpoint (e.g., 'generate/topics') |
+| model | TEXT | NOT NULL | AI model used (e.g., 'claude-sonnet-4-20250514') |
+| tokens_input | INTEGER | NOT NULL | Input tokens consumed |
+| tokens_output | INTEGER | NOT NULL | Output tokens generated |
+| cost_usd | DECIMAL(10,6) | NOT NULL | Calculated cost in USD |
+| request_metadata | JSONB | NULL | Optional: prompt hash, content_id, etc. |
+| created_at | TIMESTAMPTZ | DEFAULT NOW() | Timestamp of the call |
+
+**Indexes:**
+- `idx_ai_usage_user_id` ON (user_id)
+- `idx_ai_usage_created_at` ON (created_at)
+- `idx_ai_usage_user_date` ON (user_id, created_at)
+
+**SQL:**
+```sql
+CREATE TABLE ai_usage (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL,
+  model TEXT NOT NULL,
+  tokens_input INTEGER NOT NULL,
+  tokens_output INTEGER NOT NULL,
+  cost_usd DECIMAL(10,6) NOT NULL,
+  request_metadata JSONB,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+```
+
+### 7B.2 AI_Rate_Limits (Rate Limit Tracking)
+
+Tracks API call counts per time window for rate limiting.
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| id | UUID | PK | Unique identifier |
+| user_id | UUID | FK → users(id), NOT NULL | User being rate limited |
+| window_start | TIMESTAMPTZ | NOT NULL | Start of the rate limit window |
+| call_count | INTEGER | DEFAULT 1 | Number of calls in this window |
+
+**Unique Constraint:** (user_id, window_start)
+
+**SQL:**
+```sql
+CREATE TABLE ai_rate_limits (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  window_start TIMESTAMPTZ NOT NULL,
+  call_count INTEGER DEFAULT 1,
+  UNIQUE(user_id, window_start)
+);
+```
+
+### 7B.3 Rate Limit Configuration
+
+| Tier | Calls/Minute | Calls/Day | Tokens/Month |
+|------|-------------|-----------|--------------|
+| Free | 5 | 50 | 50,000 |
+| Pro | 20 | 500 | 500,000 |
+| Admin | 1000 | 10,000 | 10,000,000 |
+
+### 7B.4 Cost Calculation Formula
+
+```
+Cost = (tokens_input × $3/1M) + (tokens_output × $15/1M)
+
+Example: 1,000 input + 500 output = $0.0105
+```
+
+---
+
 ## 8. Migration Notes
 
 ### 8.1 Phase 1 → Phase 2 Migration

@@ -704,19 +704,28 @@ ContentOS is a social media content automation platform designed for personal br
 
 | Persona | Target User | Primary Platform | Default Themes |
 |---------|-------------|------------------|----------------|
-| **Builder** | Indie hackers, founders building products | Twitter | Build-in-Public, Product Updates, Founder Journey, Lessons Learned |
-| **Thought Leader** | Industry experts, executives | LinkedIn | Industry Insights, Trends, Thought Leadership, How-To Guides |
-| **Career Professional** | Professionals building personal brand | LinkedIn | Career Advice, Industry News, Personal Stories, Networking |
+| **Personal Brand Builder** | Professionals wanting to be known in their field (Priya - PRIMARY) | LinkedIn | Industry Insights, Personal Stories, How-To, Thought Leadership |
+| **Builder** | Indie hackers, founders building products (Alex) | Twitter | Build-in-Public, Product Updates, Founder Journey, Lessons Learned |
+| **Thought Leader** | Industry experts, executives (Raj) | LinkedIn | Industry Insights, Trends, Thought Leadership, How-To Guides |
+| **Career Professional** | Job seekers, career-focused professionals | LinkedIn | Career Advice, Industry News, Personal Stories, Networking |
+
+**Phase 4 Focus:** Personal Brand Builder (Priya) is the primary persona for E2E validation with full AI features.
 
 ### 14.3 AI Persona Recommendation Algorithm
+
+**Current State (Phase 3):** Rule-based keyword matching
 
 ```
 USER PROFILE TEXT
       │
       ▼
 ┌─────────────────────────────────────────────────────────┐
-│              KEYWORD MATCHING                            │
+│              KEYWORD MATCHING (Current)                  │
 ├─────────────────────────────────────────────────────────┤
+│                                                          │
+│  Personal Brand Keywords:                                │
+│  personal brand, reputation, known for, expertise,      │
+│  visibility, opportunities, speaking, thought leader    │
 │                                                          │
 │  Builder Keywords:                                       │
 │  founder, indie, hacker, startup, building, product,    │
@@ -735,7 +744,45 @@ USER PROFILE TEXT
 └─────────────────────────────────────────────────────────┘
       │
       ▼
-   RECOMMENDED PERSONA (with confidence scores)
+   RECOMMENDED PERSONA (basic match)
+```
+
+**Target State (Phase 4):** AI-powered analysis with confidence scores
+
+```
+USER PROFILE
+      │
+      ▼
+┌─────────────────────────────────────────────────────────┐
+│              CLAUDE API ANALYSIS (Phase 4)               │
+├─────────────────────────────────────────────────────────┤
+│                                                          │
+│  Input:                                                  │
+│  - Profession: "Senior Data Scientist"                  │
+│  - Industry: "AI/ML"                                    │
+│  - Goals: "Build thought leadership, speaking gigs"     │
+│  - Experience: "8 years"                                │
+│                                                          │
+│  AI Analysis:                                            │
+│  - Understands career trajectory                        │
+│  - Identifies expertise areas                           │
+│  - Matches goals to persona characteristics             │
+│                                                          │
+└─────────────────────────────────────────────────────────┘
+      │
+      ▼
+┌─────────────────────────────────────────────────────────┐
+│  Output:                                                 │
+│  {                                                       │
+│    "recommendedPersona": "personal-brand",              │
+│    "confidence": 0.89,                                  │
+│    "reasoning": "Goals focus on building reputation     │
+│                  and speaking opportunities...",        │
+│    "alternativePersonas": [                             │
+│      { "id": "thought-leader", "confidence": 0.72 }    │
+│    ]                                                     │
+│  }                                                       │
+└─────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -1052,7 +1099,577 @@ USER PROFILE TEXT
 
 ---
 
-## 23. Document History
+## 23. Phase 4: LLM Guardrails & Cost Control Architecture
+
+### 23.1 Overview
+
+As an LLM-powered product, ContentOS requires robust guardrails to:
+- **Prevent cost explosion** from unlimited AI calls
+- **Track usage** for billing and analytics
+- **Protect against abuse** (rate limiting)
+- **Ensure content safety** (moderation)
+- **Handle failures gracefully** (fallbacks)
+
+### 23.2 LLM Guardrails Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                     LLM GUARDRAILS ARCHITECTURE                              │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  USER REQUEST                         AI GENERATION                          │
+│  ────────────                         ─────────────                          │
+│                                                                              │
+│  ┌─────────────────┐                                                        │
+│  │ Generate Topics │                                                        │
+│  │ Generate Content│                                                        │
+│  │ Analyze Voice   │                                                        │
+│  └────────┬────────┘                                                        │
+│           │                                                                  │
+│           ▼                                                                  │
+│  ┌─────────────────────────────────────────────────────────────────┐       │
+│  │                    GUARDRAILS MIDDLEWARE                         │       │
+│  ├─────────────────────────────────────────────────────────────────┤       │
+│  │                                                                   │       │
+│  │  1. RATE LIMIT CHECK                                              │       │
+│  │     ├─ Daily call limit per user                                  │       │
+│  │     ├─ Per-minute burst limit                                     │       │
+│  │     └─ Return 429 if exceeded                                     │       │
+│  │                                                                   │       │
+│  │  2. QUOTA CHECK                                                   │       │
+│  │     ├─ Monthly token quota per plan                               │       │
+│  │     ├─ Free: 50K tokens/month                                     │       │
+│  │     ├─ Pro: 500K tokens/month                                     │       │
+│  │     └─ Return quota_exceeded if limit hit                         │       │
+│  │                                                                   │       │
+│  │  3. INPUT SANITIZATION                                            │       │
+│  │     ├─ Check for prompt injection patterns                        │       │
+│  │     ├─ Sanitize user-provided content                             │       │
+│  │     └─ Block malicious inputs                                     │       │
+│  │                                                                   │       │
+│  └─────────────────────────────────────────────────────────────────┘       │
+│           │                                                                  │
+│           ▼ (If all checks pass)                                            │
+│  ┌─────────────────┐                                                        │
+│  │ Claude API Call │                                                        │
+│  └────────┬────────┘                                                        │
+│           │                                                                  │
+│           ▼                                                                  │
+│  ┌─────────────────────────────────────────────────────────────────┐       │
+│  │                    POST-GENERATION                               │       │
+│  ├─────────────────────────────────────────────────────────────────┤       │
+│  │                                                                   │       │
+│  │  4. USAGE TRACKING                                                │       │
+│  │     ├─ Record input_tokens + output_tokens                        │       │
+│  │     ├─ Calculate cost (tokens × rate)                             │       │
+│  │     └─ Update user's monthly usage                                │       │
+│  │                                                                   │       │
+│  │  5. OUTPUT VALIDATION                                             │       │
+│  │     ├─ Check for inappropriate content                            │       │
+│  │     ├─ Validate response structure                                │       │
+│  │     └─ Fallback if invalid                                        │       │
+│  │                                                                   │       │
+│  │  6. RESPONSE CACHING (optional)                                   │       │
+│  │     ├─ Cache similar prompts                                      │       │
+│  │     └─ Reduce redundant API calls                                 │       │
+│  │                                                                   │       │
+│  └─────────────────────────────────────────────────────────────────┘       │
+│           │                                                                  │
+│           ▼                                                                  │
+│  ┌─────────────────┐                                                        │
+│  │ Return Response │                                                        │
+│  └─────────────────┘                                                        │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 23.3 Rate Limiting Strategy
+
+| Limit Type | Free Tier | Pro Tier | Admin |
+|------------|-----------|----------|-------|
+| Calls per minute | 5 | 20 | Unlimited |
+| Calls per day | 50 | 500 | Unlimited |
+| Tokens per month | 50,000 | 500,000 | Unlimited |
+
+### 23.4 Cost Monitoring Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                     COST MONITORING FLOW                                     │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  AI API CALL                          TRACKING                               │
+│  ───────────                          ────────                               │
+│                                                                              │
+│  ┌─────────────────┐                 ┌─────────────────────────────────┐    │
+│  │ Claude Response │                 │ ai_usage Table                   │    │
+│  │ • input_tokens  │ ──► Record ──►  │ • user_id                        │    │
+│  │ • output_tokens │                 │ • endpoint                       │    │
+│  │ • model         │                 │ • tokens_input                   │    │
+│  └─────────────────┘                 │ • tokens_output                  │    │
+│                                      │ • cost_usd                       │    │
+│                                      │ • model                          │    │
+│                                      │ • created_at                     │    │
+│                                      └─────────────────────────────────┘    │
+│                                                   │                          │
+│                                                   ▼                          │
+│  ALERTS                              ┌─────────────────────────────────┐    │
+│  ──────                              │ Admin Dashboard                  │    │
+│  • Daily cost > $10 → Email admin    │ • Daily/monthly spend            │    │
+│  • User cost > $5/day → Notify       │ • Per-user breakdown             │    │
+│  • Unusual spike → Alert             │ • Per-endpoint breakdown         │    │
+│                                      │ • Cost trends                    │    │
+│                                      └─────────────────────────────────┘    │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 23.5 Files and Components
+
+| Component | File | Purpose |
+|-----------|------|---------|
+| Rate Limit Middleware | `lib/ai-rate-limit.ts` | Check and enforce rate limits |
+| Usage Tracker | `lib/ai-usage.ts` | Record token usage and costs |
+| Guardrails HOF | `lib/ai-guardrails.ts` | Wrap AI routes with all checks |
+| Admin Dashboard | `app/(dashboard)/admin/ai-usage/page.tsx` | View usage analytics |
+| Database Migration | `supabase/migrations/xxx_ai_usage.sql` | ai_usage table |
+
+### 23.6 Token Pricing Reference (Claude Sonnet 4)
+
+| Metric | Cost |
+|--------|------|
+| Input tokens | $3 per 1M tokens |
+| Output tokens | $15 per 1M tokens |
+| Average content generation | ~2,500 tokens = ~$0.04 |
+| Average topic generation (7 days) | ~5,000 tokens = ~$0.08 |
+
+---
+
+## 24. Phase 4: AI Personalization Architecture
+
+### 24.1 Overview
+
+**Current State (Rule-Based):**
+- `recommendPersona()` uses basic keyword matching (not AI)
+- `THEME_TEMPLATES` are the same for all users regardless of profession
+- Profile context is injected into prompts but pillars are not personalized
+
+**Target State (True AI Personalization):**
+- AI analyzes user profile to recommend persona with confidence scores
+- AI generates profession-specific pillars based on profile
+- Content generation deeply leverages user's expertise and industry
+
+### 24.2 AI Personalization Flow
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                      AI PERSONALIZATION ARCHITECTURE                         │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  USER PROFILE INPUT                    AI ANALYSIS LAYER                     │
+│  ──────────────────                    ──────────────────                     │
+│  ┌──────────────────┐                  ┌────────────────────────────────┐   │
+│  │ • Profession     │                  │         CLAUDE API              │   │
+│  │ • Industry       │    ──────────►   │  ┌────────────────────────┐   │   │
+│  │ • Experience     │                  │  │ Persona Analysis       │   │   │
+│  │ • Goals          │                  │  │ - Profile keywords     │   │   │
+│  │ • Bio (optional) │                  │  │ - Industry patterns    │   │   │
+│  └──────────────────┘                  │  │ - Goal alignment       │   │   │
+│                                        │  └────────────────────────┘   │   │
+│                                        │              │                 │   │
+│                                        │              ▼                 │   │
+│                                        │  ┌────────────────────────┐   │   │
+│                                        │  │ Pillar Generation      │   │   │
+│                                        │  │ - Profession-specific  │   │   │
+│                                        │  │ - Industry-relevant    │   │   │
+│                                        │  │ - Goal-aligned         │   │   │
+│                                        │  └────────────────────────┘   │   │
+│                                        └────────────────────────────────┘   │
+│                                                     │                        │
+│                                                     ▼                        │
+│  PERSONALIZATION OUTPUT                                                      │
+│  ──────────────────────                                                      │
+│  ┌──────────────────────────────────────────────────────────────────────┐   │
+│  │ RECOMMENDED PERSONA                    GENERATED PILLARS              │   │
+│  │ ┌────────────────────┐                ┌───────────────────────────┐  │   │
+│  │ │ {                  │                │ User A (Data Scientist):  │  │   │
+│  │ │   persona: "thought│                │ ├─ ML Model Insights      │  │   │
+│  │ │            -leader"│                │ ├─ Data Storytelling      │  │   │
+│  │ │   confidence: 0.87 │                │ ├─ AI Career Growth       │  │   │
+│  │ │   reasoning: "..."│                │ └─ Python/SQL Tips        │  │   │
+│  │ │   alternatives: [] │                │                           │  │   │
+│  │ │ }                  │                │ User B (Cyber Security):  │  │   │
+│  │ └────────────────────┘                │ ├─ Threat Intelligence    │  │   │
+│  │                                       │ ├─ Financial Security     │  │   │
+│  │                                       │ ├─ CISO Leadership        │  │   │
+│  │                                       │ └─ Compliance & Risk      │  │   │
+│  │                                       └───────────────────────────┘  │   │
+│  └──────────────────────────────────────────────────────────────────────┘   │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 24.3 Personalization Layers
+
+| Layer | Description | AI Involvement |
+|-------|-------------|----------------|
+| **1. Persona Recommendation** | Analyze profile to suggest best-fit persona | AI analyzes profession, industry, goals |
+| **2. Pillar Generation** | Create profession-specific content pillars | AI generates custom pillars |
+| **3. Topic Contextualization** | Topics relevant to user's expertise | Already implemented (profile context) |
+| **4. Voice Learning** | Adapt to user's writing style | Partially implemented (voice analysis) |
+| **5. Performance Optimization** | Suggest improvements based on engagement | Future (requires analytics) |
+
+### 24.4 Data Flow for Personalization
+
+```
+┌────────────────┐     ┌────────────────┐     ┌────────────────┐
+│  User Profile  │────►│  AI Analysis   │────►│ Personalized   │
+│  (Input)       │     │  (Claude API)  │     │ Config (Output)│
+└────────────────┘     └────────────────┘     └────────────────┘
+        │                      │                      │
+        │                      │                      │
+        ▼                      ▼                      ▼
+┌────────────────┐     ┌────────────────┐     ┌────────────────┐
+│ • Profession   │     │ Persona Analysis│     │ • Recommended  │
+│ • Industry     │     │ Pillar Generate │     │   Persona      │
+│ • Experience   │     │ Voice Suggest   │     │ • Custom       │
+│ • Goals        │     │                │     │   Pillars      │
+│ • Bio          │     │                │     │ • Voice        │
+└────────────────┘     └────────────────┘     │   Guidelines   │
+                                              └────────────────┘
+```
+
+### 24.5 API Endpoints
+
+| Endpoint | Purpose | Input | Output |
+|----------|---------|-------|--------|
+| `POST /api/onboarding/persona/analyze` | AI persona analysis | User profile | Recommended persona + confidence |
+| `POST /api/onboarding/pillars/generate` | AI pillar generation | Profile + persona | Custom pillar list |
+| `POST /api/voice/suggest` | AI voice suggestions | Profile + samples | Voice guidelines |
+
+### 24.6 Guardrails Integration
+
+All AI personalization endpoints will use the `withAIGuardrails()` wrapper:
+- Rate limiting per user
+- Token usage tracking
+- Cost monitoring
+- Error handling with fallback to rule-based logic
+
+---
+
+## 25. Phase 4: LLM Testing Architecture
+
+### 25.1 Overview
+
+Testing LLM-based features requires a different approach than traditional software testing due to:
+- Non-deterministic outputs
+- Quality-based validation (not exact match)
+- Token costs per test run
+- Prompt regression detection
+
+### 25.2 Test Pyramid for AI Routes
+
+```
+                         ┌─────────────────┐
+                         │   E2E / UAT     │  Live Claude API
+                         │   (Staging)     │  Weekly, 100K budget
+                        /─────────────────────\
+                       │    Integration        │  Mocked Claude
+                       │    (CI)               │  Every commit
+                      /─────────────────────────\
+                     │      Unit Tests           │  Mocked everything
+                     │      (CI)                 │  Every commit
+                    /─────────────────────────────\
+                   │       Prompt Validation       │  No API calls
+                   │       (Static analysis)       │  Every commit
+                  └─────────────────────────────────┘
+```
+
+### 25.3 Test Types by Layer
+
+| Layer | Tests Claude API? | Coverage Goal | Run Frequency | Cost |
+|-------|-------------------|---------------|---------------|------|
+| **Prompt Validation** | No | 100% prompts | Every commit | $0 |
+| **Unit Tests** | Mocked | 100% functions | Every commit | $0 |
+| **Integration Tests** | Mocked | All 7 routes | Every commit | $0 |
+| **E2E Tests** | Yes (staging) | Key flows | Weekly | ~$10/run |
+| **Regression Tests** | Yes (staging) | Before deploy | Pre-release | ~$20/run |
+
+### 25.4 Quality Validation Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    QUALITY VALIDATION FLOW                                   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  ┌──────────┐     ┌──────────────┐     ┌──────────────┐     ┌───────────┐  │
+│  │ Request  │────►│ Prompt       │────►│ Claude Mock/ │────►│ Response  │  │
+│  │ Input    │     │ Builder      │     │ Live API     │     │ Parser    │  │
+│  └──────────┘     └──────────────┘     └──────────────┘     └───────────┘  │
+│                                                                   │          │
+│                                                                   ▼          │
+│  ┌──────────────────────────────────────────────────────────────────────┐   │
+│  │                     QUALITY VALIDATORS                                │   │
+│  │  ┌────────────────┐  ┌────────────────┐  ┌────────────────┐         │   │
+│  │  │ Structure      │  │ Length         │  │ Relevance      │         │   │
+│  │  │ Validator      │  │ Validator      │  │ Validator      │         │   │
+│  │  │ - JSON valid   │  │ - Min/max      │  │ - Keywords     │         │   │
+│  │  │ - Fields exist │  │ - Per platform │  │ - Context      │         │   │
+│  │  └────────────────┘  └────────────────┘  └────────────────┘         │   │
+│  │                                                                       │   │
+│  │  ┌────────────────┐  ┌────────────────┐  ┌────────────────┐         │   │
+│  │  │ Voice          │  │ Platform       │  │ Cost           │         │   │
+│  │  │ Validator      │  │ Validator      │  │ Validator      │         │   │
+│  │  │ - Tone match   │  │ - LI format    │  │ - Token usage  │         │   │
+│  │  │ - Style match  │  │ - Twitter fmt  │  │ - Budget check │         │   │
+│  │  └────────────────┘  └────────────────┘  └────────────────┘         │   │
+│  └──────────────────────────────────────────────────────────────────────┘   │
+│                                      │                                       │
+│                                      ▼                                       │
+│  ┌──────────────────────────────────────────────────────────────────────┐   │
+│  │                     QUALITY SCORE (0-100)                             │   │
+│  │  Pass: >= 80%    |    Warn: 60-79%    |    Fail: < 60%               │   │
+│  └──────────────────────────────────────────────────────────────────────┘   │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 25.5 Test Categories
+
+| Category | Purpose | Files |
+|----------|---------|-------|
+| **Prompt Validation** | Ensure prompts include context, are well-formed | Static checks |
+| **Output Quality** | Validate structure, length, relevance | `quality-validators.ts` |
+| **Regression Testing** | Detect quality degradation after prompt changes | Baseline comparison |
+| **Cost Monitoring** | Track token usage per test | `ai-usage.ts` integration |
+| **Guardrail Testing** | Verify rate limits and safety checks | `guardrails.test.ts` |
+| **Edge Cases** | Empty inputs, max tokens, malformed JSON | Per-route tests |
+
+### 25.6 Mock Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         MOCK ARCHITECTURE                                    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Test Files                     Mock Layer                                   │
+│  ──────────                     ──────────                                   │
+│                                                                              │
+│  topics.test.ts  ─────────┐    ┌─────────────────────────────────────┐      │
+│  content.test.ts ─────────┼───►│         claude-mock.ts               │      │
+│  template.test.ts ────────┤    │  ┌─────────────────────────────────┐│      │
+│  repurpose.test.ts ───────┤    │  │ createMockClaudeResponse()     ││      │
+│  trends.test.ts ──────────┤    │  │ createTopicsResponse()         ││      │
+│  voice.test.ts ───────────┤    │  │ createContentResponse()        ││      │
+│  pillars.test.ts ─────────┘    │  │ createErrorResponse()          ││      │
+│                                │  └─────────────────────────────────┘│      │
+│                                └─────────────────────────────────────┘      │
+│                                              │                               │
+│                                              ▼                               │
+│                                ┌─────────────────────────────────────┐      │
+│                                │         fixtures.ts                  │      │
+│                                │  • Mock user profiles                │      │
+│                                │  • Mock pillars                      │      │
+│                                │  • Expected output templates         │      │
+│                                └─────────────────────────────────────┘      │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 25.7 Test File Structure
+
+```
+__tests__/
+├── llm/                           # LLM-specific tests
+│   ├── topics.test.ts             # Topic generation (8 tests)
+│   ├── content.test.ts            # Content generation (10 tests)
+│   ├── template.test.ts           # Template generation (6 tests)
+│   ├── repurpose.test.ts          # Content repurposing (8 tests)
+│   ├── trends.test.ts             # Trend analysis (6 tests)
+│   ├── voice-analyze.test.ts      # Voice analysis (8 tests)
+│   ├── pillars-review.test.ts     # Pillar review (10 tests)
+│   └── guardrails.test.ts         # Rate limiting, costs (6 tests)
+├── helpers/
+│   ├── claude-mock.ts             # Mock Claude API responses
+│   ├── quality-validators.ts      # Output quality validation
+│   └── fixtures.ts                # Test data fixtures
+```
+
+### 25.8 CI/CD Integration
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         CI/CD PIPELINE                                       │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  EVERY COMMIT (CI)                         WEEKLY (Staging)                  │
+│  ─────────────────                         ────────────────                  │
+│  ┌──────────────────────────┐              ┌──────────────────────────┐     │
+│  │ 1. Prompt validation     │              │ 1. Live API tests        │     │
+│  │ 2. Unit tests (mocked)   │              │ 2. Quality regression    │     │
+│  │ 3. Integration (mocked)  │              │ 3. Cost validation       │     │
+│  │ 4. Quality validators    │              │ 4. UAT scenarios         │     │
+│  └──────────────────────────┘              └──────────────────────────┘     │
+│         │                                           │                        │
+│         ▼                                           ▼                        │
+│  Time: ~2 min                               Time: ~15 min                    │
+│  Cost: $0                                   Budget: 100K tokens/week         │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 25.9 Quality Metrics
+
+| Metric | Route | Threshold | Alert |
+|--------|-------|-----------|-------|
+| Structure compliance | All | 100% | Fail test |
+| Length compliance | content, template | 95% | Fail test |
+| Context usage | topics, content | 90% | Warn |
+| Relevance score | topics | 80% | Warn |
+| Token efficiency | All | < 120% | Log |
+| Quality regression | All | < 5% drop | Alert |
+
+---
+
+## 26. Phase 4: Priya (Personal Brand Builder) E2E Scope
+
+### 26.1 Overview
+
+**Phase 4 Focus:** Complete end-to-end experience for Personal Brand Builder (Priya) persona with full AI features.
+
+**Goal:** Validate if ContentOS AI actually helps users create better content before expanding to other personas.
+
+**Primary Test User:** `personalbrand@test.com` / `***REMOVED***`
+
+### 26.2 Priya Persona Definition
+
+| Attribute | Value |
+|-----------|-------|
+| **Persona ID** | `personal-brand` |
+| **Name** | Personal Brand Builder |
+| **Target User** | Professionals wanting to be known in their field |
+| **Profile** | 28-45 years old, any industry, wants to establish expertise |
+| **Goals** | Build reputation, get opportunities (jobs, clients, speaking) |
+| **Frustrations** | "I don't know what to post", feels inauthentic, no strategy |
+| **Primary Platform** | LinkedIn |
+| **Content Frequency** | 3-5 posts/week |
+| **Time Available** | 15-20 min/week for content |
+
+### 26.3 Priya's Themes (AI-Generated, Not Templates)
+
+**Current State (Generic Templates):**
+```
+All users see same themes:
+- Industry Insights
+- Career Advice
+- Personal Stories
+- Networking
+```
+
+**Phase 4 Target (AI-Generated Personalized Pillars):**
+```
+Priya (Senior Data Scientist in AI/ML) gets:
+- "ML in Production" - Real-world deployment challenges
+- "Data Leadership" - IC to lead transition
+- "AI Ethics & Impact" - Responsible AI perspective
+- "Career in Data Science" - 8-year journey lessons
+```
+
+### 26.4 Phase 4 E2E Flow
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    PRIYA E2E FLOW (Phase 4)                                  │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  1. REGISTER                                                                 │
+│     └─► personalbrand@test.com creates account                              │
+│                                                                              │
+│  2. PROFILE (Onboarding Step 1)                                             │
+│     └─► Profession: "Senior Data Scientist"                                 │
+│     └─► Industry: "AI/ML"                                                   │
+│     └─► Goals: "Build thought leadership, get speaking opportunities"       │
+│                                                                              │
+│  3. PERSONA (Onboarding Step 2) - AI POWERED                                │
+│     └─► AI analyzes profile                                                 │
+│     └─► Returns: "personal-brand" with 89% confidence                       │
+│     └─► Shows reasoning: "Your goals focus on reputation..."               │
+│     └─► User confirms or overrides                                          │
+│                                                                              │
+│  4. THEMES (Onboarding Step 3) - AI POWERED                                 │
+│     └─► AI generates personalized pillars based on profession               │
+│     └─► "ML in Production", "Data Leadership", "AI Ethics", "Career"       │
+│     └─► User can edit or use templates as fallback                          │
+│                                                                              │
+│  5. CONTEXT (Onboarding Step 4)                                             │
+│     └─► Answer theme-specific questions                                     │
+│     └─► Context stored for content generation                               │
+│                                                                              │
+│  6. SCHEDULE + VOICE (Onboarding Steps 5-6)                                 │
+│     └─► Timezone saved correctly (not hardcoded IST)                        │
+│     └─► Voice: Professional, Storytelling style                             │
+│                                                                              │
+│  7. GENERATE TOPICS                                                          │
+│     └─► AI generates topics using personalized pillars + context            │
+│     └─► Topics are profession-specific, not generic                         │
+│                                                                              │
+│  8. GENERATE CONTENT                                                         │
+│     └─► LinkedIn posts deeply aware of Data Science expertise               │
+│     └─► Content matches professional voice                                  │
+│                                                                              │
+│  9. SCHEDULE POST                                                            │
+│     └─► Timezone correct (user's local time, not IST)                       │
+│     └─► Post scheduled to Typefully                                         │
+│                                                                              │
+│  10. SUCCESS VALIDATION                                                      │
+│      └─► Content quality feels personalized                                 │
+│      └─► AI actually helped (not just generic text generation)              │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 26.5 Phase 4 Tasks Summary
+
+| Task ID | Task | AI Feature? | Priority |
+|---------|------|-------------|----------|
+| P4-PRIYA-01 | Add personal-brand persona | No | P0 |
+| P4-PRIYA-02 | AI Persona Analysis API | **Yes** | P0 |
+| P4-PRIYA-03 | AI Pillar Generation API | **Yes** | P0 |
+| P4-PRIYA-04 | AI Personalization Library | **Yes** | P0 |
+| P4-PRIYA-05 | Update persona page for AI | **Yes** | P0 |
+| P4-PRIYA-06 | Update themes page for AI pillars | **Yes** | P0 |
+| P4-PRIYA-07 | Improve content prompts | **Yes** | P0 |
+| P4-PRIYA-08 | Basic AI rate limiting | No | P0 |
+| P4-PRIYA-09 | Timezone database field | No | P0 |
+| P4-PRIYA-10 | Timezone settings UI | No | P0 |
+| P4-PRIYA-11 | Timezone schedule API | No | P0 |
+| P4-PRIYA-12 | Fix sidebar user display | No | P1 |
+| P4-PRIYA-13 | E2E validation test | No | P0 |
+
+### 26.6 Success Criteria
+
+- [ ] Personal Brand Builder persona available in onboarding
+- [ ] AI recommends persona with confidence score (not keyword matching)
+- [ ] AI generates personalized pillars based on profession
+- [ ] Topics are profession-specific (Data Scientist gets ML topics)
+- [ ] Content deeply references user's expertise
+- [ ] Timezone works correctly for scheduling
+- [ ] User feels AI actually helped (subjective validation)
+
+### 26.7 What Moves to Phase 5
+
+| Category | Items |
+|----------|-------|
+| Other Personas | Builder, Thought Leader, Career Professional refinement |
+| Full LLM Guardrails | Admin dashboard, cost alerts, detailed tracking |
+| LLM Testing | Automated tests, mocks, validators |
+| Advanced AI | Voice learning, performance recommendations |
+| Infrastructure | Dev/staging environments, CI/CD |
+| Performance | O(1) session validation |
+
+---
+
+## 27. Document History
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
@@ -1060,6 +1677,10 @@ USER PROFILE TEXT
 | 2.0 | Jan 2026 | System | Phase 2: Multi-user, personas, context injection, data isolation |
 | 3.0 | Jan 2026 | System | Phase 3: Content repurposing, trend analysis, voice learning, engagement metrics |
 | 3.1 | Jan 2026 | System | Phase 3: Added Role-Based Access Control (RBAC) architecture |
+| 3.2 | Jan 2026 | System | Phase 4: Added LLM Guardrails & Cost Control architecture |
+| 3.3 | Jan 2026 | System | Phase 4: Added AI Personalization architecture (Section 24) |
+| 3.4 | Jan 2026 | System | Phase 4: Added LLM Testing architecture (Section 25) |
+| 3.5 | Jan 2026 | System | Phase 4: Added Priya E2E scope (Section 26) - focused on Personal Brand Builder with AI |
 
 ---
 
