@@ -2,17 +2,55 @@
 
 This directory contains custom skills for Claude Code to automate common tasks.
 
-## Available Skills
+## All Available Skills
 
+### Development (Frontend/Backend/TypeScript)
+| Skill | Command | Description |
+|-------|---------|-------------|
+| Generate API | `/generate-api` | Create API route with authentication |
+| Generate Component | `/generate-component` | Create React component with TypeScript |
+| Add Feature | `/add-feature` | Full feature implementation workflow |
+| TypeCheck | `/typecheck` | Run TypeScript type checking |
+| Refactor | `/refactor` | Safe code refactoring with validation |
+| Debug | `/debug` | Systematic debugging assistance |
+| Build | `/build` | Production build verification |
+| Lint | `/lint` | ESLint + Prettier formatting |
+
+### Database
+| Skill | Command | Description |
+|-------|---------|-------------|
+| DB Migrate | `/db-migrate` | Supabase database migrations |
+
+### Testing & QA
+| Skill | Command | Description |
+|-------|---------|-------------|
+| Test | `/test` | Run Jest unit tests and Playwright E2E |
+| UAT Test | `/uat-test` | Visual regression screenshot testing |
+
+### Git & Deployment
+| Skill | Command | Description |
+|-------|---------|-------------|
+| Commit | `/commit` | Create conventional commits |
+| PR | `/pr` | Create GitHub pull requests |
+| Deploy | `/deploy` | Automated deployment with pre-flight checks |
+
+### Code Review & Security
 | Skill | Command | Description |
 |-------|---------|-------------|
 | Architecture Review | `/architecture-review` | Comprehensive code and architecture audit |
 | Architecture Review Agent | `/architecture-review-agent` | Advanced autonomous multi-agent review |
 | Security Testing | `/security-testing` | Security audit following OWASP guidelines |
 | Security Testing Agent | `/security-testing-agent` | Advanced parallel vulnerability scanning |
+
+### AI Content (Phase 4)
+| Skill | Command | Description |
+|-------|---------|-------------|
 | Content Pipeline | `/content-pipeline` | AI multi-agent content generation orchestration |
-| UAT Testing | `/uat-test` | Visual regression and screenshot testing |
-| Deploy | `/deploy` | Automated deployment with pre-flight checks |
+
+### Exploration
+| Skill | Command | Description |
+|-------|---------|-------------|
+| Explore | `/explore` | Codebase exploration and understanding |
 
 ## Skill Categories
 
@@ -99,8 +137,26 @@ This directory contains custom skills for Claude Code to automate common tasks.
     │   └── SKILL.md
     ├── deploy/                      # Deployment automation
     │   └── SKILL.md
+    ├── typecheck/                   # TypeScript type checking
+    │   └── SKILL.md
+    ├── refactor/                    # Code refactoring
+    │   └── SKILL.md
+    ├── debug/                       # Debugging assistance
+    │   └── SKILL.md
     └── examples/
         └── run-architecture-review.md
+
+web/.claude/skills/                  # Development skills (in web directory)
+├── generate-api.md                  # API route generation
+├── generate-component.md            # React component generation
+├── add-feature.md                   # Full feature workflow
+├── db-migrate.md                    # Database migrations
+├── test.md                          # Testing
+├── commit.md                        # Git commits
+├── pr.md                            # Pull requests
+├── build.md                         # Production build
+├── lint.md                          # Linting
+└── explore.md                       # Codebase exploration
 ```
 
 ## Hooks (Auto-Triggers)
