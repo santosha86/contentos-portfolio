@@ -10,6 +10,9 @@ This directory contains custom skills for Claude Code to automate common tasks.
 | Architecture Review Agent | `/architecture-review-agent` | Advanced autonomous multi-agent review |
 | Security Testing | `/security-testing` | Security audit following OWASP guidelines |
 | Security Testing Agent | `/security-testing-agent` | Advanced parallel vulnerability scanning |
+| Content Pipeline | `/content-pipeline` | AI multi-agent content generation orchestration |
+| UAT Testing | `/uat-test` | Visual regression and screenshot testing |
+| Deploy | `/deploy` | Automated deployment with pre-flight checks |
 
 ## Skill Categories
 
@@ -24,6 +27,21 @@ This directory contains custom skills for Claude Code to automate common tasks.
 |---------|------|------|----------|
 | `/security-testing` | Skill | ~10 min | Quick security checks |
 | `/security-testing-agent` | Agent | ~30 min | Comprehensive security audits |
+
+### Content Generation (Phase 4)
+| Command | Type | Time | Use Case |
+|---------|------|------|----------|
+| `/content-pipeline` | Skill | ~5 min | Generate week's content with AI agents |
+
+### Testing & QA
+| Command | Type | Time | Use Case |
+|---------|------|------|----------|
+| `/uat-test` | Skill | ~3 min | Visual regression screenshot testing |
+
+### Deployment
+| Command | Type | Time | Use Case |
+|---------|------|------|----------|
+| `/deploy` | Skill | ~5 min | Deploy with pre-flight checks |
 
 ## Skill vs Agent
 
@@ -66,15 +84,46 @@ This directory contains custom skills for Claude Code to automate common tasks.
 ## Directory Structure
 
 ```
-.claude/skills/
-├── README.md                        # This file
-├── architecture-review.md           # Simple architecture review skill
-├── architecture-review-agent.md     # Multi-agent architecture review
-├── security-testing.md              # Simple security testing skill
-├── security-testing-agent.md        # Multi-agent security testing
-└── examples/
-    └── run-architecture-review.md   # Usage examples
+.claude/
+├── hooks.json                       # Auto-triggers for formatting, linting
+├── settings.local.json              # Permissions configuration
+└── skills/
+    ├── README.md                    # This file
+    ├── architecture-review.md       # Simple architecture review skill
+    ├── architecture-review-agent.md # Multi-agent architecture review
+    ├── security-testing.md          # Simple security testing skill
+    ├── security-testing-agent.md    # Multi-agent security testing
+    ├── content-pipeline/            # AI content generation
+    │   └── SKILL.md
+    ├── uat-test/                    # Visual regression testing
+    │   └── SKILL.md
+    ├── deploy/                      # Deployment automation
+    │   └── SKILL.md
+    └── examples/
+        └── run-architecture-review.md
 ```
+
+## Hooks (Auto-Triggers)
+
+Hooks in `.claude/hooks.json` run automatically:
+
+| Hook | Event | Action |
+|------|-------|--------|
+| `auto-format-typescript` | After editing .ts/.tsx | Runs Prettier |
+| `auto-lint-typescript` | After editing .ts/.tsx | Runs ESLint --fix |
+| `block-env-file-edits` | Before editing .env* | Blocks with warning |
+| `block-credentials-edits` | Before editing credentials*.json | Blocks edit |
+| `warn-on-migration-edit` | Before editing migrations | Shows warning |
+
+## MCP Servers
+
+Configured in `.mcp.json`:
+
+| Server | Purpose |
+|--------|---------|
+| `github` | PR reviews, issue tracking |
+| `postgres` | Direct Supabase database queries |
+| `filesystem` | Enhanced file operations |
 
 ## Report Templates
 

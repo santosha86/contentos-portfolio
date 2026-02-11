@@ -1,0 +1,94 @@
+{
+  "$schema": "https://raw.githubusercontent.com/anthropics/claude-code/main/schemas/hooks.schema.json",
+  "hooks": [
+    {
+      "name": "auto-format-typescript",
+      "description": "Auto-format TypeScript/React files after editing",
+      "event": "PostToolUse",
+      "matcher": {
+        "tool": "Edit",
+        "pattern": "**/*.{ts,tsx}"
+      },
+      "command": "cd /Users/santosh_work/Development/sm_automation/web && npx prettier --write \"${file_path}\"",
+      "async": true,
+      "enabled": true
+    },
+    {
+      "name": "auto-lint-typescript",
+      "description": "Auto-run ESLint fix after editing TypeScript files",
+      "event": "PostToolUse",
+      "matcher": {
+        "tool": "Edit",
+        "pattern": "**/*.{ts,tsx}"
+      },
+      "command": "cd /Users/santosh_work/Development/sm_automation/web && npx eslint --fix \"${file_path}\" 2>/dev/null || true",
+      "async": true,
+      "enabled": true
+    },
+    {
+      "name": "typecheck-on-edit",
+      "description": "Run TypeScript type check after editing",
+      "event": "PostToolUse",
+      "matcher": {
+        "tool": "Edit",
+        "pattern": "**/*.{ts,tsx}"
+      },
+      "command": "cd /Users/santosh_work/Development/sm_automation/web && npx tsc --noEmit --skipLibCheck 2>&1 | head -20 || true",
+      "async": true,
+      "enabled": false
+    },
+    {
+      "name": "block-env-file-edits",
+      "description": "Prevent direct editing of .env files",
+      "event": "PreToolUse",
+      "matcher": {
+        "tool": "Edit",
+        "pattern": "**/.env*"
+      },
+      "action": "block",
+      "message": "Cannot edit .env files directly. Use environment variables in Vercel dashboard or local .env.local file manually."
+    },
+    {
+      "name": "block-credentials-edits",
+      "description": "Prevent editing credential files",
+      "event": "PreToolUse",
+      "matcher": {
+        "tool": "Edit",
+        "pattern": "**/credentials*.json"
+      },
+      "action": "block",
+      "message": "Cannot edit credential files. These contain sensitive data."
+    },
+    {
+      "name": "warn-on-migration-edit",
+      "description": "Warn when editing database migrations",
+      "event": "PreToolUse",
+      "matcher": {
+        "tool": "Edit",
+        "pattern": "**/supabase/migrations/*.sql"
+      },
+      "action": "warn",
+      "message": "Editing existing migrations can cause database issues. Consider creating a new migration instead."
+    },
+    {
+      "name": "run-related-tests",
+      "description": "Run tests related to edited component",
+      "event": "PostToolUse",
+      "matcher": {
+        "tool": "Edit",
+        "pattern": "**/components/**/*.tsx"
+      },
+      "command": "cd /Users/santosh_work/Development/sm_automation/web && npm test -- --findRelatedTests \"${file_path}\" --passWithNoTests 2>&1 | tail -10 || true",
+      "async": true,
+      "enabled": false
+    },
+    {
+      "name": "session-context-loader",
+      "description": "Load project context at session start",
+      "event": "SessionStart",
+      "command": "echo '📁 ContentOS Project - Phase 4 Active'",
+      "async": false,
+      "enabled": true
+    }
+  ]
+}
