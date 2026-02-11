@@ -233,8 +233,8 @@ export default function DashboardPage() {
         <h2 className="mb-4 text-lg font-semibold">Quick Actions</h2>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {quickActions.map((action) => (
-            <Link key={action.title} href={action.href}>
-              <Card className="cursor-pointer transition-colors hover:bg-accent/50">
+            <Link key={action.title} href={action.href} className="h-full">
+              <Card className="h-full cursor-pointer transition-colors hover:bg-accent/50">
                 <CardHeader className="pb-2">
                   <div className="flex items-center gap-2">
                     <action.icon className="h-5 w-5 text-primary" />
@@ -242,7 +242,7 @@ export default function DashboardPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <CardDescription>{action.description}</CardDescription>
+                  <CardDescription className="min-h-[40px]">{action.description}</CardDescription>
                 </CardContent>
               </Card>
             </Link>

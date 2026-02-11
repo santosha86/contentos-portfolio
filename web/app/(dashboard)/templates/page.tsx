@@ -289,19 +289,19 @@ export default function TemplatesPage() {
         {templates.map((template) => {
           const IconComponent = getIcon(template.icon)
           return (
-            <Card key={template.id} className="cursor-pointer transition-colors hover:bg-accent/50">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="rounded-lg bg-primary/10 p-2">
+            <Card key={template.id} className="h-full flex flex-col cursor-pointer transition-colors hover:bg-accent/50">
+              <CardHeader className="flex-1">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-lg bg-primary/10 p-2 flex-shrink-0">
                     <IconComponent className="h-5 w-5 text-primary" />
                   </div>
-                  <div>
+                  <div className="flex-1 min-w-0">
                     <CardTitle className="text-base">{template.name}</CardTitle>
-                    <CardDescription>{template.description}</CardDescription>
+                    <CardDescription className="min-h-[40px]">{template.description}</CardDescription>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="pt-0">
                 <div className="flex items-center justify-between">
                   <div className="flex gap-1">
                     {template.platforms.map((platform) => (
