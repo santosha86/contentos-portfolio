@@ -21,7 +21,9 @@ import {
   RefreshCw,
   Linkedin,
   Twitter,
+  TrendingUp,
 } from "lucide-react"
+import { ContentScorePreview, ContentScoreInline } from "@/components/content-score-preview"
 import { ContentItem, Pillar } from "@/lib/sheets"
 
 type ViewMode = "list" | "calendar"
@@ -472,17 +474,19 @@ export default function ContentPage() {
           {filterMode === "archived" ? getArchiveLabel(item) : item.status}
         </Badge>
       </div>
-      <div className="flex gap-2 my-2">
+      <div className="flex gap-3 my-2">
         {item.liDraft && (
           <div className="flex items-center gap-1">
             <div className="h-5 w-5 rounded-full bg-blue-600 flex items-center justify-center text-white text-[8px] font-bold">in</div>
             <span className="text-[10px] text-muted-foreground">{item.liDraft.length} chars</span>
+            <ContentScoreInline content={item.liDraft} platform="linkedin" />
           </div>
         )}
         {item.xDraft && (
           <div className="flex items-center gap-1">
             <div className="h-5 w-5 rounded-full bg-black flex items-center justify-center text-white text-[8px] font-bold">X</div>
             <span className="text-[10px] text-muted-foreground">{item.xDraft.length} chars</span>
+            <ContentScoreInline content={item.xDraft} platform="twitter" />
           </div>
         )}
         {!item.liDraft && !item.xDraft && <span className="text-[10px] text-muted-foreground italic">No content yet</span>}
@@ -711,14 +715,18 @@ export default function ContentPage() {
                         <div className={`flex-1 p-4 grid gap-4 ${channelFilter === "linkedin" || channelFilter === "twitter" ? "grid-cols-1" : "grid-cols-2"}`}>
                           {/* LinkedIn - Show when: all, linkedin, both, none */}
                           {(channelFilter === "all" || channelFilter === "linkedin" || channelFilter === "both" || channelFilter === "none") && (
-                            <div>
-                              <div className="flex items-center gap-2 mb-2">
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2">
                                 <div className="h-6 w-6 rounded-full bg-blue-600 flex items-center justify-center text-white text-[10px] font-bold">in</div>
                                 <span className="text-sm font-medium">LinkedIn</span>
                                 {item.liDraft && <span className="text-xs text-muted-foreground">({item.liDraft.length} chars)</span>}
+                                {item.liDraft && <ContentScoreInline content={item.liDraft} platform="linkedin" />}
                               </div>
                               {item.liDraft ? (
-                                <div className="bg-muted/30 rounded-lg p-3 text-sm h-40 overflow-y-auto whitespace-pre-wrap">{item.liDraft}</div>
+                                <>
+                                  <div className="bg-muted/30 rounded-lg p-3 text-sm h-32 overflow-y-auto whitespace-pre-wrap">{item.liDraft}</div>
+                                  <ContentScorePreview content={item.liDraft} platform="linkedin" showDetails={false} />
+                                </>
                               ) : (
                                 <div className="bg-muted/30 rounded-lg p-3 h-40 flex items-center justify-center text-sm text-muted-foreground italic">Not generated yet</div>
                               )}
@@ -727,14 +735,18 @@ export default function ContentPage() {
 
                           {/* Twitter - Show when: all, twitter, both, none */}
                           {(channelFilter === "all" || channelFilter === "twitter" || channelFilter === "both" || channelFilter === "none") && (
-                            <div>
-                              <div className="flex items-center gap-2 mb-2">
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2">
                                 <div className="h-6 w-6 rounded-full bg-black flex items-center justify-center text-white text-[10px] font-bold">X</div>
                                 <span className="text-sm font-medium">Twitter/X</span>
                                 {item.xDraft && <span className="text-xs text-muted-foreground">({item.xDraft.length} chars)</span>}
+                                {item.xDraft && <ContentScoreInline content={item.xDraft} platform="twitter" />}
                               </div>
                               {item.xDraft ? (
-                                <div className="bg-muted/30 rounded-lg p-3 text-sm h-40 overflow-y-auto whitespace-pre-wrap">{item.xDraft}</div>
+                                <>
+                                  <div className="bg-muted/30 rounded-lg p-3 text-sm h-32 overflow-y-auto whitespace-pre-wrap">{item.xDraft}</div>
+                                  <ContentScorePreview content={item.xDraft} platform="twitter" showDetails={false} />
+                                </>
                               ) : (
                                 <div className="bg-muted/30 rounded-lg p-3 h-40 flex items-center justify-center text-sm text-muted-foreground italic">Not generated yet</div>
                               )}
@@ -763,15 +775,25 @@ export default function ContentPage() {
               <CardDescription>{editingItem.topic}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <label className="text-sm font-medium">LinkedIn Draft</label>
-                <textarea className="mt-1 w-full h-48 rounded-md border bg-background p-3 text-sm" value={editingItem.liDraft} onChange={(e) => setEditingItem({ ...editingItem, liDraft: e.target.value })} />
-                <p className="mt-1 text-xs text-muted-foreground">{editingItem.liDraft.length} characters</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium">LinkedIn Draft</label>
+                  <textarea className="mt-1 w-full h-48 rounded-md border bg-background p-3 text-sm" value={editingItem.liDraft} onChange={(e) => setEditingItem({ ...editingItem, liDraft: e.target.value })} />
+                  <p className="mt-1 text-xs text-muted-foreground">{editingItem.liDraft.length} characters</p>
+                </div>
+                <div>
+                  <ContentScorePreview content={editingItem.liDraft} platform="linkedin" />
+                </div>
               </div>
-              <div>
-                <label className="text-sm font-medium">Twitter/X Draft</label>
-                <textarea className="mt-1 w-full h-32 rounded-md border bg-background p-3 text-sm" value={editingItem.xDraft} onChange={(e) => setEditingItem({ ...editingItem, xDraft: e.target.value })} />
-                <p className="mt-1 text-xs text-muted-foreground">{editingItem.xDraft.length} characters</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium">Twitter/X Draft</label>
+                  <textarea className="mt-1 w-full h-32 rounded-md border bg-background p-3 text-sm" value={editingItem.xDraft} onChange={(e) => setEditingItem({ ...editingItem, xDraft: e.target.value })} />
+                  <p className="mt-1 text-xs text-muted-foreground">{editingItem.xDraft.length} characters</p>
+                </div>
+                <div>
+                  <ContentScorePreview content={editingItem.xDraft} platform="twitter" />
+                </div>
               </div>
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setEditingItem(null)}>Cancel</Button>

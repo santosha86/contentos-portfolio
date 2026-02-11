@@ -4957,7 +4957,160 @@ export function withRateLimit<T>(
 
 ---
 
-## 38. Document History
+## 38. Multi-Agent Implementation (Phase 4A/B/C)
+
+### 38.1 Overview
+
+This section details the implementation of the Hybrid Multi-Agent Architecture using LangGraph.js for orchestration and direct Anthropic SDK for AI calls.
+
+**Key Files to Create:**
+- `lib/agents/state.ts` - Zod schema for agent state
+- `lib/agents/orchestrator.ts` - LangGraph StateGraph
+- `lib/agents/profile-agent.ts` - User analysis
+- `lib/agents/strategy-agent.ts` - Content planning
+- `lib/agents/creator-agent.ts` - Content generation
+- `lib/agents/optimizer-agent.ts` - Algorithm scoring
+- `lib/agents/voice-agent.ts` - Voice learning
+- `lib/templates/linkedin-templates.ts` - 10 templates
+- `lib/templates/twitter-templates.ts` - 10 templates
+
+### 38.2 Dependencies
+
+```bash
+npm install @langchain/langgraph @langchain/core
+```
+
+### 38.3 State Schema
+
+See [STRATEGIC_DECISIONS_2026-02-09.md](./STRATEGIC_DECISIONS_2026-02-09.md) for full schema.
+
+Key state properties:
+- `profile` - User professional details
+- `persona` - AI-detected persona with confidence
+- `voiceSignature` - Learned voice patterns
+- `pillars` - AI-generated content themes
+- `content` - Generated LinkedIn/Twitter drafts
+- `scores` - Algorithm compliance scores (0-100)
+- `currentStep` - Workflow position
+- `metadata` - Token usage, agents invoked
+
+### 38.4 Agent Implementations
+
+Each agent follows this pattern:
+
+```typescript
+export async function agentName(state: ContentState): Promise<Partial<ContentState>> {
+  // 1. Extract needed state
+  const { profile, persona } = state;
+
+  // 2. Call Claude API directly (not via LangChain)
+  const response = await anthropic.messages.create({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 2000,
+    messages: [{ role: "user", content: prompt }]
+  });
+
+  // 3. Parse response
+  const result = JSON.parse(response.content[0].text);
+
+  // 4. Return state update
+  return {
+    newField: result.value,
+    currentStep: "next_step",
+    metadata: {
+      ...state.metadata,
+      agentsInvoked: [...state.metadata?.agentsInvoked, "agent-name"],
+      tokensUsed: state.metadata?.tokensUsed + response.usage.total_tokens,
+    }
+  };
+}
+```
+
+### 38.5 LangGraph Orchestrator Pattern
+
+```typescript
+const workflow = new StateGraph(ContentAnnotation)
+  .addNode("analyze_profile", profileAgent)
+  .addNode("learn_voice", voiceAgent)
+  .addNode("generate_pillars", strategyAgent)
+  .addNode("create_content", creatorAgent)
+  .addNode("optimize_content", optimizerAgent)
+
+  .addEdge("__start__", "analyze_profile")
+  .addEdge("analyze_profile", "learn_voice")
+  .addEdge("learn_voice", "generate_pillars")
+  .addConditionalEdges("generate_pillars", (state) =>
+    state.topic ? "create_content" : END
+  )
+  .addEdge("create_content", "optimize_content")
+  .addEdge("optimize_content", END);
+
+export const contentOrchestrator = workflow.compile();
+```
+
+### 38.6 API Endpoints
+
+| Endpoint | Method | Agent(s) | Purpose |
+|----------|--------|----------|---------|
+| `/api/agents/analyze-persona` | POST | Profile | Detect persona from profile |
+| `/api/agents/generate-pillars` | POST | Strategy | Generate profession-specific pillars |
+| `/api/agents/generate-content` | POST | All 5 | Full content pipeline |
+| `/api/agents/score-content` | POST | Optimizer | Check algorithm compliance |
+| `/api/agents/learn-voice` | POST | Voice | Analyze writing patterns |
+
+### 38.7 Algorithm Scoring
+
+The Optimizer Agent scores content 0-100 based on:
+
+**LinkedIn (2026 factors):**
+- Hook strength (first line effectiveness)
+- Engagement potential (comment likelihood)
+- Format compliance (length, structure)
+- Penalty detection (links, hashtags, weak hooks)
+
+**X/Twitter (2026 factors):**
+- Retweet potential
+- Reply potential
+- Bookmark worthiness
+- Premium vs non-Premium considerations
+
+### 38.8 Template System
+
+Templates are stored in `lib/templates/` with this structure:
+
+```typescript
+interface Template {
+  id: string;
+  name: string;
+  avgEngagement: string;
+  structure: string;
+  example: string;
+  platforms: ("linkedin" | "twitter")[];
+}
+```
+
+10 LinkedIn templates + 10 Twitter templates provided.
+
+### 38.9 Testing Strategy
+
+**Unit Tests (per agent):**
+- Mock Anthropic SDK
+- Test state transformations
+- Verify token tracking
+
+**Integration Tests (orchestrator):**
+- Full pipeline execution
+- Error handling
+- Checkpoint resume
+
+**E2E Tests (API endpoints):**
+- Authentication
+- Rate limiting
+- Response format
+
+---
+
+## 39. Document History
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
@@ -4968,6 +5121,7 @@ export function withRateLimit<T>(
 | 3.2 | Jan 2026 | System | Phase 4: AI Personalization - persona analysis, pillar generation APIs |
 | 3.3 | Jan 2026 | System | Phase 4: LLM Test Implementation - mocks, validators, test patterns |
 | 3.4 | Jan 2026 | System | Phase 4: Priya E2E - personal-brand persona, enhanced prompts, E2E specs, basic rate limiting |
+| 3.5 | Feb 2026 | System | Phase 4A/B/C: Multi-Agent Implementation - LangGraph orchestrator, 5 agents, templates, API endpoints |
 
 ---
 

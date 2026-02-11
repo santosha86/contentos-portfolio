@@ -1,5 +1,6 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
@@ -12,6 +13,7 @@ import {
   Settings,
   Columns3,
   BarChart3,
+  User,
 } from "lucide-react"
 import { ThemeToggle } from "@/components/theme-toggle"
 
@@ -26,8 +28,38 @@ const navigation = [
   { name: "Settings", href: "/settings", icon: Settings },
 ]
 
+// User data interface
+interface UserInfo {
+  name: string
+  email: string
+  persona: string | null
+}
+
 export function Sidebar() {
   const pathname = usePathname()
+  const [user, setUser] = useState<UserInfo | null>(null)
+
+  // Fetch user data on mount
+  useEffect(() => {
+    async function fetchUser() {
+      try {
+        const res = await fetch("/api/auth/me")
+        if (res.ok) {
+          const data = await res.json()
+          if (data.user) {
+            setUser({
+              name: data.user.name || data.user.email?.split("@")[0] || "User",
+              email: data.user.email || "",
+              persona: data.user.persona || null,
+            })
+          }
+        }
+      } catch {
+        // Silently fail - user will see default
+      }
+    }
+    fetchUser()
+  }, [])
 
   return (
     <div className="flex h-full w-64 flex-col border-r bg-card">
@@ -68,11 +100,19 @@ export function Sidebar() {
       <div className="border-t p-4">
         <div className="flex items-center gap-3 rounded-lg bg-secondary/50 px-3 py-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
-            <span className="text-sm font-medium">S</span>
+            {user ? (
+              <span className="text-sm font-medium">
+                {user.name.charAt(0).toUpperCase()}
+              </span>
+            ) : (
+              <User className="h-4 w-4 text-muted-foreground" />
+            )}
           </div>
           <div className="flex-1 truncate">
-            <p className="text-sm font-medium">Santosh</p>
-            <p className="text-xs text-muted-foreground">Personal</p>
+            <p className="text-sm font-medium">{user?.name || "Loading..."}</p>
+            <p className="text-xs text-muted-foreground capitalize">
+              {user?.persona?.replace("-", " ") || "Personal"}
+            </p>
           </div>
         </div>
       </div>

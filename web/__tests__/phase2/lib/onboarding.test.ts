@@ -71,8 +71,8 @@ describe('Onboarding Constants', () => {
   })
 
   describe('PERSONAS', () => {
-    it('should have 3 personas', () => {
-      expect(PERSONAS).toHaveLength(3)
+    it('should have 4 personas', () => {
+      expect(PERSONAS).toHaveLength(4)
     })
 
     it('should have correct persona IDs', () => {
@@ -81,6 +81,7 @@ describe('Onboarding Constants', () => {
         'thought-leader',
         'builder',
         'career-professional',
+        'personal-brand',
       ])
     })
 

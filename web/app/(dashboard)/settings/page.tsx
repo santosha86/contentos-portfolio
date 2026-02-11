@@ -29,6 +29,12 @@ interface VoiceAnalysis {
   recommendations: string[]
 }
 
+interface TimezoneOption {
+  value: string
+  label: string
+  offset: string
+}
+
 export default function SettingsPage() {
   const [voice, setVoice] = useState<Record<string, string>>({})
   const [editedVoice, setEditedVoice] = useState<Record<string, string>>({})
@@ -53,6 +59,12 @@ export default function SettingsPage() {
   const [addingSample, setAddingSample] = useState(false)
   const [analyzingVoice, setAnalyzingVoice] = useState(false)
   const [deletingSampleId, setDeletingSampleId] = useState<string | null>(null)
+
+  // Timezone state
+  const [timezone, setTimezone] = useState<string>("")
+  const [availableTimezones, setAvailableTimezones] = useState<TimezoneOption[]>([])
+  const [savingTimezone, setSavingTimezone] = useState(false)
+  const [detectedTimezone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
 
   useEffect(() => {
     fetchData()
@@ -82,6 +94,14 @@ export default function SettingsPage() {
       // Check Typefully
       const typefullyKey = process.env.NEXT_PUBLIC_TYPEFULLY_CONFIGURED === "true"
       setConnectionStatus(prev => ({ ...prev, typefully: typefullyKey }))
+
+      // Fetch user settings including timezone
+      const settingsRes = await fetch("/api/settings")
+      if (settingsRes.ok) {
+        const settingsData = await settingsRes.json()
+        setTimezone(settingsData.timezone || detectedTimezone)
+        setAvailableTimezones(settingsData.availableTimezones || [])
+      }
     } catch (error) {
       console.error("Error fetching data:", error)
     } finally {
@@ -239,6 +259,27 @@ export default function SettingsPage() {
       alert("Failed to analyze voice")
     } finally {
       setAnalyzingVoice(false)
+    }
+  }
+
+  const handleSaveTimezone = async (newTimezone: string) => {
+    setSavingTimezone(true)
+    try {
+      const response = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ timezone: newTimezone }),
+      })
+      if (response.ok) {
+        setTimezone(newTimezone)
+      } else {
+        alert("Failed to save timezone")
+      }
+    } catch (error) {
+      console.error("Error saving timezone:", error)
+      alert("Failed to save timezone")
+    } finally {
+      setSavingTimezone(false)
     }
   }
 
@@ -661,17 +702,60 @@ export default function SettingsPage() {
               Your timezone for scheduling posts
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <div className="flex items-center justify-between rounded-lg border p-4">
-              <div>
-                <p className="font-medium">
-                  {Intl.DateTimeFormat().resolvedOptions().timeZone}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Current time: {new Date().toLocaleTimeString()}
-                </p>
+              <div className="flex-1">
+                <p className="text-sm font-medium mb-2">Select your timezone</p>
+                <select
+                  value={timezone}
+                  onChange={(e) => handleSaveTimezone(e.target.value)}
+                  disabled={savingTimezone}
+                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                >
+                  {availableTimezones.map((tz) => (
+                    <option key={tz.value} value={tz.value}>
+                      {tz.label} (UTC{tz.offset})
+                    </option>
+                  ))}
+                  {/* Add detected timezone if not in list */}
+                  {!availableTimezones.find((tz) => tz.value === detectedTimezone) && (
+                    <option value={detectedTimezone}>
+                      {detectedTimezone} (Detected)
+                    </option>
+                  )}
+                </select>
               </div>
-              <Badge variant="secondary">Auto-detected</Badge>
+              {savingTimezone && (
+                <Loader2 className="ml-4 h-4 w-4 animate-spin" />
+              )}
+            </div>
+            <div className="flex items-center justify-between rounded-lg border p-4 bg-muted/30">
+              <div>
+                <p className="text-sm text-muted-foreground">Detected timezone</p>
+                <p className="font-medium">{detectedTimezone}</p>
+              </div>
+              {timezone !== detectedTimezone && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleSaveTimezone(detectedTimezone)}
+                  disabled={savingTimezone}
+                >
+                  Use Detected
+                </Button>
+              )}
+            </div>
+            <div className="rounded-lg bg-muted/50 p-4">
+              <p className="text-sm text-muted-foreground">
+                Current time in {timezone || detectedTimezone}:{" "}
+                <span className="font-medium">
+                  {new Date().toLocaleTimeString("en-US", {
+                    timeZone: timezone || detectedTimezone,
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+              </p>
             </div>
           </CardContent>
         </Card>

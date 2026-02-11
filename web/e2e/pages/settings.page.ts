@@ -34,7 +34,8 @@ export class SettingsPage extends BasePage {
 
   async expectSettingsPageLoaded() {
     await expect(this.page).toHaveURL('/settings')
-    await expect(this.page.getByText(/Settings/i)).toBeVisible()
+    // Use first() since nav also has "Settings" text
+    await expect(this.page.getByText(/Settings/i).first()).toBeVisible()
   }
 
   async expectVoiceSectionVisible() {

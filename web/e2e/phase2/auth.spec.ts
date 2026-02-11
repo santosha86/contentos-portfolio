@@ -27,8 +27,12 @@ test.describe('Authentication - Phase 2', () => {
 
     test('should have link to register page', async ({ page }) => {
       await expect(loginPage.registerLink).toBeVisible()
-      await loginPage.registerLink.click()
-      await expect(page).toHaveURL(/\/register/)
+
+      // Use Promise.all to wait for navigation while clicking
+      await Promise.all([
+        page.waitForURL(/\/register/, { timeout: 10000 }),
+        loginPage.registerLink.click(),
+      ])
     })
 
     test('should show validation for empty fields', async ({ page }) => {

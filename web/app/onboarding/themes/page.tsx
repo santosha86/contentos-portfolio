@@ -19,7 +19,7 @@ import {
   type ThemeTemplate,
 } from "@/lib/onboarding"
 import { cn } from "@/lib/utils"
-import { AlertCircle, Check, Sparkles, Plus, X } from "lucide-react"
+import { AlertCircle, Check, Sparkles, Plus, X, Bot, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -31,24 +31,46 @@ interface CustomTheme {
   isCustom: true
 }
 
+// AI-generated pillar
+interface AIPillar {
+  id: string
+  name: string
+  description: string
+  exampleTopics?: string[]
+  aiGenerated: true
+  platform?: "linkedin" | "twitter" | "both"
+}
+
+// Profile data for AI generation
+interface ProfileData {
+  profession?: string
+  industry?: string
+  goals?: string
+  experienceYears?: number
+}
+
 export default function OnboardingThemesPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [initialLoading, setInitialLoading] = useState(true)
+  const [aiGenerating, setAiGenerating] = useState(false)
   const [error, setError] = useState("")
   const [selectedThemes, setSelectedThemes] = useState<string[]>([])
   const [persona, setPersona] = useState<PersonaType | null>(null)
+  const [profile, setProfile] = useState<ProfileData | null>(null)
   const [customThemes, setCustomThemes] = useState<CustomTheme[]>([])
+  const [aiPillars, setAiPillars] = useState<AIPillar[]>([])
   const [isAddingCustom, setIsAddingCustom] = useState(false)
   const [newCustomTheme, setNewCustomTheme] = useState({ name: "", description: "" })
 
-  // Load user's persona to show suggested themes
+  // Load user's persona and profile to show suggested themes
   useEffect(() => {
     async function loadUser() {
       try {
         const res = await fetch("/api/auth/me")
         if (res.ok) {
-          const { user } = await res.json()
+          const { user, profile: userProfile } = await res.json()
+          setProfile(userProfile)
           if (user?.persona) {
             setPersona(user.persona as PersonaType)
             // Pre-select suggested themes
@@ -64,6 +86,70 @@ export default function OnboardingThemesPage() {
     }
     loadUser()
   }, [])
+
+  // Generate AI pillars
+  const generateAIPillars = async () => {
+    if (!profile?.profession || !profile?.industry || !persona) {
+      setError("Profile or persona data is missing. Please complete previous steps.")
+      return
+    }
+
+    setAiGenerating(true)
+    setError("")
+
+    try {
+      const res = await fetch("/api/agents/generate-pillars", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profile: {
+            profession: profile.profession,
+            industry: profile.industry,
+            experience: profile.experienceYears,
+            goals: profile.goals || "Build personal brand",
+          },
+          persona: {
+            type: persona,
+            confidence: 85,
+            reasoning: "User-selected persona",
+          },
+        }),
+      })
+
+      if (!res.ok) {
+        const result = await res.json()
+        setError(result.error || "AI pillar generation failed")
+        return
+      }
+
+      const result = await res.json()
+      if (result.success && result.pillars) {
+        // Convert API pillars to AIPillar format
+        const pillars: AIPillar[] = result.pillars.map((p: {
+          id: string
+          name: string
+          description: string
+          exampleTopics?: string[]
+          platform?: string
+        }) => ({
+          id: p.id,
+          name: p.name,
+          description: p.description,
+          exampleTopics: p.exampleTopics,
+          aiGenerated: true as const,
+          platform: p.platform as "linkedin" | "twitter" | "both",
+        }))
+        setAiPillars(pillars)
+        // Auto-select first 3 AI pillars
+        setSelectedThemes(pillars.slice(0, 3).map((p) => p.id))
+      }
+    } catch (err) {
+      console.error("AI pillar generation error:", err)
+      setError("Failed to generate AI pillars. Please try again or select manually.")
+    } finally {
+      setAiGenerating(false)
+    }
+  }
 
   const toggleTheme = (themeId: string) => {
     setSelectedThemes((prev) =>
@@ -167,6 +253,49 @@ export default function OnboardingThemesPage() {
         </Alert>
       )}
 
+      {/* AI Generation Section */}
+      <Card className="mb-6 border-primary/30 bg-primary/5">
+        <CardContent className="flex items-center justify-between py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+              <Bot className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="font-medium">AI-Generated Content Pillars</p>
+              <p className="text-sm text-muted-foreground">
+                {aiPillars.length > 0
+                  ? `${aiPillars.length} personalized pillars generated based on your profile`
+                  : "Generate personalized content pillars tailored to your expertise"
+                }
+              </p>
+            </div>
+          </div>
+          <Button
+            onClick={generateAIPillars}
+            disabled={aiGenerating || !profile?.profession || !persona}
+            variant={aiPillars.length > 0 ? "outline" : "default"}
+            size="sm"
+          >
+            {aiGenerating ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Generating...
+              </>
+            ) : aiPillars.length > 0 ? (
+              <>
+                <Sparkles className="mr-2 h-4 w-4" />
+                Regenerate
+              </>
+            ) : (
+              <>
+                <Sparkles className="mr-2 h-4 w-4" />
+                Generate Pillars
+              </>
+            )}
+          </Button>
+        </CardContent>
+      </Card>
+
       {/* Selection counter */}
       <div className="mb-4 flex items-center justify-between">
         <div className="text-sm text-muted-foreground">
@@ -183,9 +312,59 @@ export default function OnboardingThemesPage() {
       </div>
 
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {/* AI-Generated Pillars */}
+        {aiPillars.map((pillar) => {
+          const isSelected = selectedThemes.includes(pillar.id)
+
+          return (
+            <Card
+              key={pillar.id}
+              className={cn(
+                "cursor-pointer transition-all relative",
+                isSelected && "border-primary ring-2 ring-primary ring-offset-2 ring-offset-background",
+                !isSelected && selectedThemes.length < 5 && "hover:border-primary/50",
+                !isSelected && selectedThemes.length >= 5 && "cursor-not-allowed opacity-50"
+              )}
+              onClick={() => selectedThemes.length < 5 || isSelected ? toggleTheme(pillar.id) : undefined}
+            >
+              <CardHeader className="pb-2">
+                <div className="flex items-start justify-between gap-2">
+                  <CardTitle className="text-base">{pillar.name}</CardTitle>
+                  <div className="flex items-center gap-1">
+                    <Badge className="text-xs bg-blue-500 text-white hover:bg-blue-500">
+                      <Bot className="mr-1 h-3 w-3" />
+                      AI
+                    </Badge>
+                    {isSelected && (
+                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                        <Check className="h-3 w-3" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <CardDescription className="text-sm">
+                  {pillar.description}
+                </CardDescription>
+                {pillar.exampleTopics && pillar.exampleTopics.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {pillar.exampleTopics.slice(0, 3).map((topic, i) => (
+                      <Badge key={i} variant="outline" className="text-xs">
+                        {topic}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )
+        })}
+
+        {/* Template Themes */}
         {THEME_TEMPLATES.map((theme) => {
           const isSelected = selectedThemes.includes(theme.id)
-          const isSuggested = suggestedThemeIds.includes(theme.id)
+          const isSuggested = suggestedThemeIds.includes(theme.id) && aiPillars.length === 0
 
           return (
             <ThemeCard

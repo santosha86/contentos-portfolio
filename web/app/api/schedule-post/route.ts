@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { typefullyClient, createTypefullyClientForUser } from "@/lib/typefully"
 import { supabaseDb } from "@/lib/supabase-db"
 import { getCurrentUser } from "@/lib/session"
+import { getTimezoneOffset } from "@/lib/timezone"
 
 export async function POST(request: NextRequest) {
   try {
@@ -51,17 +52,21 @@ export async function POST(request: NextRequest) {
 
     const canPostToTypefully = ALLOWED_POSTING_EMAILS.includes(session.user.email)
 
-    // Format the publish time with IST timezone (+05:30)
+    // Get user's timezone setting (default to America/New_York if not set)
+    const userTimezone = await supabaseDb.getSetting("timezone", session.user.userId)
+    const timezoneOffset = getTimezoneOffset(userTimezone || "America/New_York")
+
+    // Format the publish time with user's timezone
     let publishAt: string | undefined
 
     if (scheduledTime) {
       // Parse the datetime-local input (YYYY-MM-DDTHH:MM)
       const [datePart, timePart] = scheduledTime.split("T")
       const [hour, minute] = timePart.split(":").map(Number)
-      publishAt = `${datePart}T${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}:00+05:30`
+      publishAt = `${datePart}T${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}:00${timezoneOffset}`
     } else if (content.date) {
-      // Default to 10:00 AM IST on the content date
-      publishAt = `${content.date}T10:00:00+05:30`
+      // Default to 10:00 AM in user's timezone on the content date
+      publishAt = `${content.date}T10:00:00${timezoneOffset}`
     }
 
     // Only post to Typefully for allowed users

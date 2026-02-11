@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { BarChart3, TrendingUp, Eye, Heart, MessageSquare, Share2, RefreshCw, Linkedin, Twitter } from "lucide-react"
+import { AnalyticsInsights } from "@/components/analytics-insights"
 
 interface AnalyticsSummary {
   totalImpressions: number
@@ -197,6 +198,9 @@ export default function AnalyticsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* AI Insights */}
+      <AnalyticsInsights summary={summary} />
 
       {/* Platform Breakdown & Theme Performance */}
       <div className="grid gap-4 md:grid-cols-2">

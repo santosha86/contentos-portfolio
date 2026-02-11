@@ -13,23 +13,37 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { StepNavigation } from "@/components/onboarding/step-navigation"
 import { PERSONAS, type PersonaType } from "@/lib/onboarding"
 import { cn } from "@/lib/utils"
-import { AlertCircle, Lightbulb, Hammer, Briefcase, Check, Sparkles } from "lucide-react"
+import { AlertCircle, Lightbulb, Hammer, Briefcase, Check, Sparkles, Bot, Star, Loader2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 
 // Map icon names to components
 const IconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Lightbulb,
   Hammer,
   Briefcase,
+  Star,
 }
 
-// Recommend persona based on user profile
-function recommendPersona(profile: {
+// Profile data for AI analysis
+interface ProfileData {
   profession?: string
   industry?: string
   goals?: string
   bio?: string
-} | null): PersonaType | null {
+  experienceYears?: number
+  targetAudience?: string
+}
+
+// AI persona analysis result
+interface AIPersonaResult {
+  type: PersonaType
+  confidence: number
+  reasoning: string
+}
+
+// Recommend persona based on user profile (fallback)
+function recommendPersona(profile: ProfileData | null): PersonaType | null {
   if (!profile) return null
 
   const text = [
@@ -90,9 +104,12 @@ export default function OnboardingPersonaPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [initialLoading, setInitialLoading] = useState(true)
+  const [aiAnalyzing, setAiAnalyzing] = useState(false)
   const [error, setError] = useState("")
   const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null)
   const [recommendedPersona, setRecommendedPersona] = useState<PersonaType | null>(null)
+  const [aiPersona, setAiPersona] = useState<AIPersonaResult | null>(null)
+  const [profile, setProfile] = useState<ProfileData | null>(null)
 
   // Load existing persona selection and profile on mount
   useEffect(() => {
@@ -100,12 +117,13 @@ export default function OnboardingPersonaPage() {
       try {
         const res = await fetch("/api/auth/me")
         if (res.ok) {
-          const { user, profile } = await res.json()
+          const { user, profile: userProfile } = await res.json()
+          setProfile(userProfile)
           if (user?.persona) {
             setSelectedPersona(user.persona as PersonaType)
           }
-          // Recommend persona based on profile
-          const recommended = recommendPersona(profile)
+          // Recommend persona based on profile (fallback)
+          const recommended = recommendPersona(userProfile)
           setRecommendedPersona(recommended)
           // Auto-select recommended if no selection yet
           if (!user?.persona && recommended) {
@@ -120,6 +138,51 @@ export default function OnboardingPersonaPage() {
     }
     loadUser()
   }, [])
+
+  // Run AI persona analysis
+  const runAIAnalysis = async () => {
+    if (!profile?.profession || !profile?.industry) {
+      setError("Profile data is missing. Please complete your profile first.")
+      return
+    }
+
+    setAiAnalyzing(true)
+    setError("")
+
+    try {
+      const res = await fetch("/api/agents/analyze-persona", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profile: {
+            profession: profile.profession,
+            industry: profile.industry,
+            experience: profile.experienceYears,
+            goals: profile.goals || "Build personal brand",
+            bio: profile.bio,
+            targetAudience: profile.targetAudience,
+          },
+        }),
+      })
+
+      if (!res.ok) {
+        const result = await res.json()
+        setError(result.error || "AI analysis failed")
+        return
+      }
+
+      const result = await res.json()
+      if (result.success && result.persona) {
+        setAiPersona(result.persona)
+        setSelectedPersona(result.persona.type as PersonaType)
+      }
+    } catch (err) {
+      console.error("AI analysis error:", err)
+      setError("Failed to run AI analysis. Using fallback recommendation.")
+    } finally {
+      setAiAnalyzing(false)
+    }
+  }
 
   const handleNext = async () => {
     setError("")
@@ -179,11 +242,55 @@ export default function OnboardingPersonaPage() {
         </Alert>
       )}
 
+      {/* AI Analysis Section */}
+      <Card className="mb-6 border-primary/30 bg-primary/5">
+        <CardContent className="flex items-center justify-between py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+              <Bot className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="font-medium">AI-Powered Recommendation</p>
+              <p className="text-sm text-muted-foreground">
+                {aiPersona
+                  ? `${aiPersona.confidence}% confident: ${aiPersona.reasoning}`
+                  : "Let AI analyze your profile to suggest the best persona"
+                }
+              </p>
+            </div>
+          </div>
+          <Button
+            onClick={runAIAnalysis}
+            disabled={aiAnalyzing || !profile?.profession}
+            variant={aiPersona ? "outline" : "default"}
+            size="sm"
+          >
+            {aiAnalyzing ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Analyzing...
+              </>
+            ) : aiPersona ? (
+              <>
+                <Sparkles className="mr-2 h-4 w-4" />
+                Re-analyze
+              </>
+            ) : (
+              <>
+                <Sparkles className="mr-2 h-4 w-4" />
+                Analyze Profile
+              </>
+            )}
+          </Button>
+        </CardContent>
+      </Card>
+
       <div className="grid gap-4 md:grid-cols-3">
         {PERSONAS.map((persona) => {
           const IconComponent = IconMap[persona.icon] || Lightbulb
           const isSelected = selectedPersona === persona.id
-          const isRecommended = recommendedPersona === persona.id
+          const isAIRecommended = aiPersona?.type === persona.id
+          const isRecommended = recommendedPersona === persona.id && !aiPersona
 
           return (
             <Card
@@ -191,16 +298,25 @@ export default function OnboardingPersonaPage() {
               className={cn(
                 "cursor-pointer transition-all hover:border-primary/50 relative",
                 isSelected && "border-primary ring-2 ring-primary ring-offset-2 ring-offset-background",
-                isRecommended && !isSelected && "border-yellow-500/50"
+                isAIRecommended && !isSelected && "border-blue-500/50",
+                isRecommended && !isSelected && !isAIRecommended && "border-yellow-500/50"
               )}
               onClick={() => setSelectedPersona(persona.id)}
             >
-              {isRecommended && (
+              {isAIRecommended && (
+                <Badge
+                  className="absolute -top-2 left-1/2 -translate-x-1/2 bg-blue-500 text-white hover:bg-blue-500"
+                >
+                  <Bot className="mr-1 h-3 w-3" />
+                  AI Recommended ({aiPersona.confidence}%)
+                </Badge>
+              )}
+              {isRecommended && !isAIRecommended && (
                 <Badge
                   className="absolute -top-2 left-1/2 -translate-x-1/2 bg-yellow-500 text-yellow-950 hover:bg-yellow-500"
                 >
                   <Sparkles className="mr-1 h-3 w-3" />
-                  Recommended
+                  Suggested
                 </Badge>
               )}
               <CardHeader className="pb-3">

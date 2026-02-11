@@ -32,8 +32,8 @@ export class PillarsPage extends BasePage {
 
   async expectPillarsPageLoaded() {
     await expect(this.page).toHaveURL('/pillars')
-    // Page now uses "Themes" instead of "Pillars"
-    await expect(this.page.getByText(/Themes|Pillars|Content Pillars/i)).toBeVisible()
+    // Page now uses "Themes" instead of "Pillars" - use first() since nav also has these texts
+    await expect(this.page.getByText(/Themes|Pillars|Content Pillars/i).first()).toBeVisible()
   }
 
   async getPillarCount(): Promise<number> {

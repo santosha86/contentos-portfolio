@@ -19,7 +19,8 @@ export class BasePage {
   }
 
   async waitForPageLoad() {
-    await this.page.waitForLoadState('networkidle')
+    // Use domcontentloaded instead of networkidle to avoid timeout issues
+    await this.page.waitForLoadState('domcontentloaded')
   }
 
   async navigateTo(linkText: string) {

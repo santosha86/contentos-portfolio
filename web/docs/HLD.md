@@ -1669,7 +1669,278 @@ Priya (Senior Data Scientist in AI/ML) gets:
 
 ---
 
-## 27. Document History
+## 27. Multi-Agent Architecture (Phase 4A/B/C - February 2026)
+
+### 27.1 Overview
+
+ContentOS 2.0 introduces a **Hybrid Multi-Agent Architecture** using LangGraph.js for workflow orchestration and direct Anthropic SDK for AI calls. This architecture enables intelligent, personalized content creation that surpasses generic AI tools.
+
+### 27.2 Framework Decision
+
+**Selected: Hybrid (LangGraph.js + Direct Claude API)**
+
+| Component | Technology | Reason |
+|-----------|------------|--------|
+| Workflow Orchestration | LangGraph.js | Production-grade state management, durable execution |
+| AI Calls | Direct Anthropic SDK | Full Claude feature access, no abstraction overhead |
+| State Management | LangGraph StateGraph | Persistent state across agent transitions |
+| Error Handling | LangGraph checkpoints | Resume from failures automatically |
+
+**Rejected Alternatives:**
+- Pure LangGraph.js (via LangChain): +50-100ms overhead per call
+- CrewAI: Less workflow control, newer/less tested
+- AutoGen: Better for conversational, not content pipelines
+
+### 27.3 Agent Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                     CONTENT GROWTH ORCHESTRATOR                      │
+│                    (LangGraph StateGraph Router)                     │
+└────────────────────────────────┬────────────────────────────────────┘
+                                 │
+        ┌────────────────────────┼────────────────────────────────┐
+        │                        │                                │
+        ▼                        ▼                                ▼
+┌───────────────────┐  ┌───────────────────┐  ┌───────────────────┐
+│   PROFILE AGENT   │  │  STRATEGY AGENT   │  │   CREATOR AGENT   │
+│   (lib/agents/    │  │   (lib/agents/    │  │   (lib/agents/    │
+│   profile-agent)  │  │   strategy-agent) │  │   creator-agent)  │
+├───────────────────┤  ├───────────────────┤  ├───────────────────┤
+│ • Deep profile    │  │ • Algorithm-aware │  │ • Template-based  │
+│   analysis        │  │   pillar design   │  │   generation      │
+│ • Persona         │  │ • Posting cadence │  │ • Voice matching  │
+│   detection       │  │ • Trend surfacing │  │ • Hook optimizer  │
+│ • Voice learning  │  │ • Competition     │  │ • Format selector │
+│                   │  │   analysis        │  │                   │
+└───────────────────┘  └───────────────────┘  └───────────────────┘
+        │                        │                                │
+        └────────────────────────┼────────────────────────────────┘
+                                 ▼
+                  ┌───────────────────────────┐
+                  │      OPTIMIZER AGENT      │
+                  │   (lib/agents/optimizer)  │
+                  ├───────────────────────────┤
+                  │ • Algorithm compliance    │
+                  │ • Engagement prediction   │
+                  │ • A/B variant creation    │
+                  │ • Hook scoring (0-100)    │
+                  └───────────────────────────┘
+                                 │
+                                 ▼
+                  ┌───────────────────────────┐
+                  │      ANALYST AGENT        │
+                  │   (lib/agents/analyst)    │
+                  ├───────────────────────────┤
+                  │ • Engagement tracking     │
+                  │ • Strategy refinement     │
+                  │ • Week-over-week insights │
+                  │ • Growth trajectory       │
+                  └───────────────────────────┘
+```
+
+### 27.4 Agent Responsibilities
+
+| Agent | Purpose | Inputs | Outputs |
+|-------|---------|--------|---------|
+| **Profile Agent** | Understand who the user is | Profile, bio, past posts | Persona, voice signature, expertise areas |
+| **Strategy Agent** | Plan what content to create | Persona, goals, trends | Pillars, topics, schedule |
+| **Creator Agent** | Generate the actual content | Topic, voice, template | LinkedIn draft, X draft |
+| **Optimizer Agent** | Ensure algorithm compliance | Draft content | Scored content (0-100), improvement suggestions |
+| **Analyst Agent** | Learn from performance | Engagement data | Strategy adjustments, insights |
+
+### 27.5 State Schema
+
+```typescript
+// lib/agents/state.ts
+import { z } from "zod";
+
+export const ContentStateSchema = z.object({
+  // User context
+  userId: z.string().uuid(),
+  profile: z.object({
+    profession: z.string(),
+    industry: z.string(),
+    experience: z.number(),
+    goals: z.string(),
+    bio: z.string().optional(),
+  }),
+
+  // Agent outputs
+  persona: z.object({
+    type: z.enum(["builder", "thought-leader", "career", "personal-brand"]),
+    confidence: z.number().min(0).max(100),
+    reasoning: z.string(),
+  }).optional(),
+
+  voiceSignature: z.object({
+    tone: z.string(),
+    patterns: z.array(z.string()),
+    vocabulary: z.array(z.string()),
+  }).optional(),
+
+  pillars: z.array(z.object({
+    id: z.string(),
+    name: z.string(),
+    description: z.string(),
+    aiGenerated: z.boolean(),
+  })).optional(),
+
+  topic: z.object({
+    title: z.string(),
+    hook: z.string(),
+    pillarId: z.string(),
+  }).optional(),
+
+  content: z.object({
+    linkedin: z.string().optional(),
+    twitter: z.string().optional(),
+    scores: z.object({
+      overall: z.number(),
+      hookStrength: z.number(),
+      engagementPotential: z.number(),
+      algorithmCompliance: z.number(),
+    }).optional(),
+  }).optional(),
+
+  // Workflow control
+  currentStep: z.enum([
+    "analyze_profile",
+    "detect_persona",
+    "generate_pillars",
+    "create_content",
+    "optimize_content",
+    "complete"
+  ]),
+  errors: z.array(z.string()).default([]),
+});
+
+export type ContentState = z.infer<typeof ContentStateSchema>;
+```
+
+### 27.6 Algorithm Intelligence
+
+#### LinkedIn Algorithm Factors (2026)
+
+| Factor | Weight | Agent Implementation |
+|--------|--------|---------------------|
+| Comment quality | 8x likes | Creator adds engaging questions |
+| Dwell time | High | Optimizer suggests carousel format |
+| First 60 min engagement | Critical | Strategy recommends optimal times |
+| Content completion | New 2026 | Optimizer checks length |
+| Creator authority | Growing | Profile tracks topic consistency |
+
+#### X/Twitter Algorithm Factors (2026)
+
+| Factor | Weight | Agent Implementation |
+|--------|--------|---------------------|
+| Retweets | 20x | Creator crafts quotable lines |
+| Replies | 13.5x | Creator adds conversation hooks |
+| Profile clicks | 12x | Optimizer strengthens first line |
+| Bookmarks | 10x | Creator adds actionable value |
+
+### 27.7 Algorithm Compliance Scoring
+
+```typescript
+interface AlgorithmScore {
+  overall: number;          // 0-100 composite
+  hookStrength: number;     // First line effectiveness
+  engagementPotential: number; // Likely to get comments
+  formatCompliance: number; // Follows best practices
+  penalties: string[];      // Issues: "Too many hashtags", "External link"
+  suggestions: string[];    // "Add a question at the end"
+}
+```
+
+### 27.8 Content Templates
+
+ContentOS includes 20 algorithm-optimized templates:
+
+**LinkedIn (10 templates):**
+1. "How I" Story - 8.2% avg engagement
+2. Contrarian Take - 6.8% engagement
+3. Lessons Learned - 6.2% engagement
+4. Behind the Scenes - 5.9% engagement
+5. Data/Research Share - 5.7% engagement
+6. Tool/Resource List - 5.5% engagement
+7. Personal Milestone - 5.3% engagement
+8. Industry Prediction - 5.1% engagement
+9. Question Post - 4.9% engagement
+10. Carousel/Document - 4.7% engagement (highest dwell time)
+
+**X/Twitter (10 templates):**
+1. Hook Thread (5-tweet)
+2. Story Thread
+3. Listicle Single Tweet
+4. Hot Take
+5. Build in Public Update
+6. Tool Discovery
+7. Lesson Thread
+8. Question Tweet
+9. Quote Commentary
+10. Milestone Announcement
+
+### 27.9 New Directory Structure
+
+```
+web/lib/agents/
+├── state.ts              # ContentState schema (Zod)
+├── orchestrator.ts       # LangGraph StateGraph
+├── profile-agent.ts      # User analysis
+├── strategy-agent.ts     # Content planning
+├── creator-agent.ts      # Content generation
+├── optimizer-agent.ts    # Algorithm scoring
+├── analyst-agent.ts      # Performance learning
+├── voice-agent.ts        # Voice learning
+└── hook-scorer.ts        # Hook effectiveness prediction
+
+web/lib/templates/
+├── linkedin-templates.ts # 10 LinkedIn templates
+└── twitter-templates.ts  # 10 X/Twitter templates
+
+web/app/api/agents/
+├── analyze-persona/route.ts   # POST - AI persona detection
+├── generate-pillars/route.ts  # POST - AI pillar generation
+├── generate-content/route.ts  # POST - Full agent pipeline
+└── score-content/route.ts     # POST - Algorithm scoring
+```
+
+### 27.10 API Endpoints
+
+| Endpoint | Method | Purpose | Agent(s) Used |
+|----------|--------|---------|---------------|
+| `/api/agents/analyze-persona` | POST | AI persona detection | Profile Agent |
+| `/api/agents/generate-pillars` | POST | AI pillar generation | Strategy Agent |
+| `/api/agents/generate-content` | POST | Full content pipeline | All 5 agents |
+| `/api/agents/score-content` | POST | Algorithm compliance check | Optimizer Agent |
+| `/api/agents/learn-voice` | POST | Deep voice analysis | Voice Agent |
+
+### 27.11 Dependencies
+
+```json
+{
+  "@langchain/langgraph": "^0.2.x",
+  "@langchain/core": "^0.3.x",
+  "@anthropic-ai/sdk": "^0.x.x",
+  "zod": "^3.x"
+}
+```
+
+### 27.12 Implementation Timeline
+
+| Day | Focus | Deliverables |
+|-----|-------|--------------|
+| Day 1 | Foundation | LangGraph setup, state schema, Profile + Strategy agents |
+| Day 2 | Content Agents | Creator + Optimizer agents, orchestrator, templates |
+| Day 3 | Voice & Personalization | Voice agent, persona API, pillar API, hook scorer |
+| Day 4 | Dashboard | Algorithm checker UI, score preview, performance dashboard |
+| Day 5 | Integration | Full pipeline, one-click generation, sidebar fix, rate limiting |
+| Day 6 | Testing | 50+ E2E tests, 100+ unit tests, performance testing |
+| Day 7 | Deployment | Production deploy, documentation, personal testing |
+
+---
+
+## 28. Document History
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
@@ -1681,6 +1952,7 @@ Priya (Senior Data Scientist in AI/ML) gets:
 | 3.3 | Jan 2026 | System | Phase 4: Added AI Personalization architecture (Section 24) |
 | 3.4 | Jan 2026 | System | Phase 4: Added LLM Testing architecture (Section 25) |
 | 3.5 | Jan 2026 | System | Phase 4: Added Priya E2E scope (Section 26) - focused on Personal Brand Builder with AI |
+| 3.6 | Feb 2026 | System | Phase 4A/B/C: Added Multi-Agent Architecture (Section 27) - LangGraph + Claude hybrid, 5 agents, algorithm intelligence |
 
 ---
 

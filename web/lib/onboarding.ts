@@ -91,7 +91,7 @@ export const ONBOARDING_STEPS: StepConfig[] = [
 ]
 
 // Persona type identifiers
-export type PersonaType = "thought-leader" | "builder" | "career-professional"
+export type PersonaType = "thought-leader" | "builder" | "career-professional" | "personal-brand"
 
 // Persona definition with metadata and suggestions
 export interface PersonaDefinition {
@@ -147,6 +147,20 @@ export const PERSONAS: PersonaDefinition[] = [
       "What career lessons would you share with your younger self?",
     ],
   },
+  {
+    id: "personal-brand",
+    name: "Personal Brand Builder",
+    tagline: "Build your reputation and share expertise",
+    description:
+      "You want to be known in your field, attract opportunities (jobs, clients, speaking), and share your unique expertise with your audience.",
+    icon: "Star",
+    suggestedThemes: ["industry-insights", "personal-stories", "how-to", "thought-leadership"],
+    contextQuestions: [
+      "What do you want to be known for in your industry?",
+      "What unique expertise or perspective do you bring?",
+      "What topics could you talk about for hours without preparation?",
+    ],
+  },
 ]
 
 // Theme-specific context question
@@ -172,7 +186,7 @@ export const THEME_TEMPLATES: ThemeTemplate[] = [
     id: "industry-insights",
     name: "Industry Insights",
     description: "Deep dives into industry trends and analysis",
-    suggestedFor: ["thought-leader", "career-professional"],
+    suggestedFor: ["thought-leader", "career-professional", "personal-brand"],
     exampleTopics: "Market trends, Industry analysis, Future predictions",
     hashtags: "#industry #trends #insights",
     contextQuestions: [
@@ -365,6 +379,11 @@ export const DEFAULT_VOICE_BY_PERSONA: Record<PersonaType, Partial<VoiceConfig>>
     tone: "professional",
     style: "friendly",
     vocabulary: "Balance formal and approachable language",
+  },
+  "personal-brand": {
+    tone: "professional",
+    style: "storytelling",
+    vocabulary: "Authentic, share experiences, minimal jargon",
   },
 }
 
