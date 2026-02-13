@@ -320,7 +320,7 @@ test.describe("P4-PRIYA-13: Personal Brand Builder E2E", () => {
     expect(currentUrl).not.toContain("/onboarding")
 
     // Verify sidebar shows user name
-    const sidebarText = await page.locator("nav, aside, [class*=sidebar]").textContent()
+    const sidebarText = await page.locator("nav, aside, [class*=sidebar]").first().textContent()
     if (sidebarText) {
       console.log(`  📋 Sidebar contains: ${sidebarText.substring(0, 100)}...`)
     }
