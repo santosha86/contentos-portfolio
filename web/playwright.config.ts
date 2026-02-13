@@ -85,6 +85,7 @@ export default defineConfig({
         /phase2\/auth\.spec\.ts/,
         /phase2\/onboarding\.spec\.ts/,
         /phase2\/user-journeys\.spec\.ts/,
+        /priya-personal-brand\.spec\.ts/,
       ],
     },
   ],

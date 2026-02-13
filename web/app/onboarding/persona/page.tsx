@@ -285,7 +285,7 @@ export default function OnboardingPersonaPage() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {PERSONAS.map((persona) => {
           const IconComponent = IconMap[persona.icon] || Lightbulb
           const isSelected = selectedPersona === persona.id

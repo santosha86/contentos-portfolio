@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Rocket, TrendingUp, RefreshCw, AlertCircle, DollarSign, Package, X, Loader2, Sparkles, FileText } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
@@ -42,6 +43,7 @@ export default function TemplatesPage() {
   const [formData, setFormData] = useState<Record<string, string>>({})
   const [generating, setGenerating] = useState(false)
   const [generatedContent, setGeneratedContent] = useState<{ linkedin?: string; twitter?: string } | null>(null)
+  const [error, setError] = useState("")
 
   // Fetch templates from API
   useEffect(() => {
@@ -75,6 +77,7 @@ export default function TemplatesPage() {
 
   const handleGenerate = async () => {
     if (!selectedTemplate) return
+    setError("")
 
     // Build the prompt with filled values
     let filledPrompt = selectedTemplate.prompt
@@ -101,11 +104,11 @@ export default function TemplatesPage() {
           twitter: data.twitter,
         })
       } else {
-        alert("Failed to generate content")
+        setError("Failed to generate content. Please try again.")
       }
-    } catch (error) {
-      console.error("Error generating content:", error)
-      alert("Failed to generate content")
+    } catch (err) {
+      console.error("Error generating content:", err)
+      setError("Failed to generate content. Please check your connection.")
     } finally {
       setGenerating(false)
     }
@@ -113,6 +116,7 @@ export default function TemplatesPage() {
 
   const handleSaveAndEdit = async () => {
     if (!generatedContent) return
+    setError("")
 
     // Save to content calendar and redirect to content page
     try {
@@ -132,11 +136,11 @@ export default function TemplatesPage() {
       if (response.ok) {
         router.push("/content?status=draft")
       } else {
-        alert("Failed to save content")
+        setError("Failed to save content. Please try again.")
       }
-    } catch (error) {
-      console.error("Error saving content:", error)
-      alert("Failed to save content")
+    } catch (err) {
+      console.error("Error saving content:", err)
+      setError("Failed to save content. Please check your connection.")
     }
   }
 
@@ -189,6 +193,12 @@ export default function TemplatesPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
+              {error && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
               {!generatedContent ? (
                 <>
                   <p className="text-sm text-muted-foreground">

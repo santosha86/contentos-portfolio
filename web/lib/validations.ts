@@ -61,7 +61,7 @@ export const profileSchema = z.object({
 })
 
 export const personaSchema = z.object({
-  persona: z.enum(["builder", "thought-leader", "career-professional"]),
+  persona: z.enum(["builder", "thought-leader", "career-professional", "personal-brand"]),
 })
 
 export const themesSchema = z.object({
