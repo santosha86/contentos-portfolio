@@ -539,12 +539,12 @@ const session = await supabaseDb.getSessionByTokenHash(tokenHash) // direct quer
 
 ---
 
-### 5.2 Platform Strategy (P5-PLAT)
+### 5.2 Platform Strategy (P5-PLAT) - MAJOR FEATURE
 
 | Task ID | Task | Priority | Status |
 |---------|------|----------|--------|
 | P5-PLAT-00 | Platform Split Strategy Documentation | P1 | 📋 Pending |
-| P5-PLAT-01 | Platform Selection in Onboarding | P1 | 📋 Pending |
+| P5-PLAT-01 | Strategy Choice: Same vs Different | P1 | 📋 Pending |
 | P5-PLAT-02 | Platform-Specific Pillars | P1 | 📋 Pending |
 | P5-PLAT-03 | Separate Posting Schedules | P1 | 📋 Pending |
 | P5-PLAT-04 | Platform-Specific Content Generation | P1 | 📋 Pending |
@@ -552,22 +552,40 @@ const session = await supabaseDb.getSessionByTokenHash(tokenHash) // direct quer
 | P5-PLAT-06 | Platform Strategy HLD Update | P1 | 📋 Pending |
 | P5-PLAT-07 | Platform Strategy LLD Update | P1 | 📋 Pending |
 
-**Rationale:** LinkedIn and X/Twitter have fundamentally different algorithms, content formats, and posting cadences:
+**Current State (Working):**
+- Same strategy for both LinkedIn and X/Twitter
+- Single set of pillars, schedule, content generation
+- Content outputs to both platforms from same source
 
-| Aspect | LinkedIn | X/Twitter |
-|--------|----------|-----------|
-| **Format** | Long-form, carousels, professional | Threads, punchy, conversational |
-| **Cadence** | 3-5 posts/week | 3-5 posts/day |
-| **Algorithm** | Favors engagement, comments | Favors replies, retweets |
-| **Hashtags** | 3-5 at end | 0-2 inline or none |
-| **Best Time** | Tue-Thu 8-10am | Morning + evening |
+**Future State (P5-PLAT Feature):**
+User chooses: "Same strategy for both" OR "Different strategy per platform"
 
-**User Flow:**
-1. During onboarding profile step, user selects primary platform
-2. Strategy agent generates platform-optimized pillars
-3. Separate schedules for each platform
-4. Content generation prioritizes primary platform
-5. Calendar shows platform-filtered views
+```
+User Login → Strategy Choice
+│
+├── SAME (Current) ─────────────────────────────┐
+│   └── One set of pillars, schedule, content   │
+│       (What's already built and working)      │
+│                                               │
+└── DIFFERENT (New Feature) ────────────────────┤
+    ├── LinkedIn Flow                           │
+    │   ├── LinkedIn-specific Pillars           │
+    │   ├── LinkedIn Schedule (3-5/week)        │
+    │   ├── LinkedIn Content Generation         │
+    │   └── LinkedIn Feedback/Improvement       │
+    │                                           │
+    └── X/Twitter Flow                          │
+        ├── Twitter-specific Pillars            │
+        ├── Twitter Schedule (3-5/day)          │
+        ├── Twitter Content Generation          │
+        └── Twitter Feedback/Improvement        │
+```
+
+**This is a major architectural change requiring:**
+- Database schema changes (platform column on pillars, schedule, etc.)
+- Separate onboarding flows per platform
+- Dual content calendars
+- Platform-specific feedback loops
 
 ---
 

@@ -32,7 +32,8 @@
       "WebFetch(domain:gizmodo.com)",
       "Bash(gh api:*)",
       "WebFetch(domain:smautomation.vercel.app)",
-      "Bash(pkill:*)"
+      "Bash(pkill:*)",
+      "Bash(npx shadcn@latest add checkbox:*)"
     ]
   }
 }
