@@ -73,23 +73,31 @@ Step 1: Profile Collection
   └── [Existing fields: name, profession, industry, etc.]
 
 Step 2: Platform Selection (NEW)
-  ├── "Which platform is your primary focus?"
-  │   ├── ○ LinkedIn (B2B, thought leadership, professional networking)
-  │   └── ○ X/Twitter (Builders, tech community, casual engagement)
+  ├── "Which platforms do you want to post on?"
+  │   ├── ☑ LinkedIn (B2B, thought leadership, professional networking)
+  │   │     Strategy: 3-5 posts/week, professional tone
+  │   │
+  │   └── ☑ X/Twitter (Builders, tech community, casual engagement)
+  │         Strategy: 3-5 posts/day, conversational tone
   │
-  └── "Would you like to also post on the secondary platform?"
-      ├── ○ Yes, adapt my content for [secondary]
-      └── ○ No, focus on [primary] only
+  └── Users can select ONE or BOTH platforms
+      Each selected platform gets its own full strategy
 
 Step 3: Persona Selection
-  └── [Filtered by platform - LinkedIn personas vs Twitter personas]
+  └── [Informed by platform selection]
 
 Step 4: Theme Selection
-  └── [AI recommends platform-optimized pillars]
+  └── [AI recommends platform-optimized pillars for EACH selected platform]
 
 Step 5: Schedule Setup
-  └── [Platform-specific schedule templates]
+  └── [Separate schedule per platform if both selected]
 ```
+
+**Key Insight:** Users who select BOTH platforms get:
+- Separate content strategies for each
+- Different posting cadences (LinkedIn: weekly, Twitter: daily)
+- Platform-optimized content generation
+- Separate calendar views
 
 ### 2. Content Generation Flow
 

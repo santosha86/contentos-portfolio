@@ -86,6 +86,10 @@ export default function OnboardingProfilePage() {
       setError("Please enter your industry")
       return
     }
+    if (!data.platformPrimary) {
+      setError("Please select at least one platform")
+      return
+    }
 
     setLoading(true)
     try {
@@ -119,7 +123,8 @@ export default function OnboardingProfilePage() {
     }
   }
 
-  const isValid = data.profession.trim() && data.industry.trim()
+  const hasPlatformSelected = !!data.platformPrimary
+  const isValid = data.profession.trim() && data.industry.trim() && hasPlatformSelected
 
   if (initialLoading) {
     return (
@@ -259,10 +264,10 @@ export default function OnboardingProfilePage() {
           <div className="space-y-4 rounded-lg border bg-muted/30 p-4">
             <div className="space-y-2">
               <Label className="text-base font-semibold">
-                Primary Platform <span className="text-destructive">*</span>
+                Which platforms do you want to post on? <span className="text-destructive">*</span>
               </Label>
               <p className="text-sm text-muted-foreground">
-                Which platform do you want to focus on? We&apos;ll optimize your content strategy accordingly.
+                Select all that apply. Each platform gets its own optimized strategy.
               </p>
             </div>
 
@@ -270,20 +275,35 @@ export default function OnboardingProfilePage() {
               <label
                 htmlFor="platform-linkedin"
                 className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-accent ${
-                  data.platformPrimary === "linkedin" ? "border-primary bg-primary/5" : ""
+                  data.platformPrimary === "linkedin" || data.platformSecondary === "linkedin"
+                    ? "border-primary bg-primary/5" : ""
                 }`}
               >
                 <input
-                  type="radio"
-                  name="platform"
+                  type="checkbox"
                   id="platform-linkedin"
-                  value="linkedin"
-                  checked={data.platformPrimary === "linkedin"}
-                  onChange={() => setData({
-                    ...data,
-                    platformPrimary: "linkedin",
-                    platformSecondary: data.platformSecondary === "linkedin" ? null : data.platformSecondary
-                  })}
+                  checked={data.platformPrimary === "linkedin" || data.platformSecondary === "linkedin"}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      // Add LinkedIn
+                      if (!data.platformPrimary || data.platformPrimary === "linkedin") {
+                        setData({ ...data, platformPrimary: "linkedin" })
+                      } else {
+                        setData({ ...data, platformSecondary: "linkedin" })
+                      }
+                    } else {
+                      // Remove LinkedIn
+                      if (data.platformPrimary === "linkedin") {
+                        setData({
+                          ...data,
+                          platformPrimary: (data.platformSecondary as "linkedin" | "twitter") || "twitter",
+                          platformSecondary: null
+                        })
+                      } else {
+                        setData({ ...data, platformSecondary: null })
+                      }
+                    }
+                  }}
                   disabled={loading}
                   className="mt-1 h-4 w-4 accent-primary"
                 />
@@ -296,7 +316,7 @@ export default function OnboardingProfilePage() {
                     B2B professionals, thought leadership, long-form content. Best for: executives, consultants, career growth.
                   </p>
                   <p className="text-xs text-muted-foreground italic">
-                    Typical: 3-5 posts/week
+                    Strategy: 3-5 posts/week, professional tone
                   </p>
                 </div>
               </label>
@@ -304,20 +324,35 @@ export default function OnboardingProfilePage() {
               <label
                 htmlFor="platform-twitter"
                 className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-accent ${
-                  data.platformPrimary === "twitter" ? "border-primary bg-primary/5" : ""
+                  data.platformPrimary === "twitter" || data.platformSecondary === "twitter"
+                    ? "border-primary bg-primary/5" : ""
                 }`}
               >
                 <input
-                  type="radio"
-                  name="platform"
+                  type="checkbox"
                   id="platform-twitter"
-                  value="twitter"
-                  checked={data.platformPrimary === "twitter"}
-                  onChange={() => setData({
-                    ...data,
-                    platformPrimary: "twitter",
-                    platformSecondary: data.platformSecondary === "twitter" ? null : data.platformSecondary
-                  })}
+                  checked={data.platformPrimary === "twitter" || data.platformSecondary === "twitter"}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      // Add Twitter
+                      if (!data.platformPrimary || data.platformPrimary === "twitter") {
+                        setData({ ...data, platformPrimary: "twitter" })
+                      } else {
+                        setData({ ...data, platformSecondary: "twitter" })
+                      }
+                    } else {
+                      // Remove Twitter
+                      if (data.platformPrimary === "twitter") {
+                        setData({
+                          ...data,
+                          platformPrimary: (data.platformSecondary as "linkedin" | "twitter") || "linkedin",
+                          platformSecondary: null
+                        })
+                      } else {
+                        setData({ ...data, platformSecondary: null })
+                      }
+                    }
+                  }}
                   disabled={loading}
                   className="mt-1 h-4 w-4 accent-primary"
                 />
@@ -330,38 +365,22 @@ export default function OnboardingProfilePage() {
                     Builders, tech community, threads & quick takes. Best for: founders, developers, indie hackers.
                   </p>
                   <p className="text-xs text-muted-foreground italic">
-                    Typical: 3-5 posts/day
+                    Strategy: 3-5 posts/day, conversational tone
                   </p>
                 </div>
               </label>
             </div>
 
-            {/* Secondary Platform Option */}
-            <div className="flex items-start gap-3 pt-2">
-              <input
-                type="checkbox"
-                id="secondary-platform"
-                checked={data.platformSecondary !== null}
-                onChange={(e) => {
-                  setData({
-                    ...data,
-                    platformSecondary: e.target.checked
-                      ? (data.platformPrimary === "linkedin" ? "twitter" : "linkedin")
-                      : null
-                  })
-                }}
-                disabled={loading}
-                className="mt-1 h-4 w-4 accent-primary"
-              />
-              <div className="space-y-1">
-                <label htmlFor="secondary-platform" className="cursor-pointer font-normal">
-                  Also create content for {data.platformPrimary === "linkedin" ? "X/Twitter" : "LinkedIn"}
-                </label>
-                <p className="text-xs text-muted-foreground">
-                  We&apos;ll adapt your primary content for the other platform (optional)
-                </p>
+            {/* Both platforms selected info */}
+            {data.platformPrimary && data.platformSecondary && (
+              <div className="rounded-md bg-green-50 p-3 text-sm text-green-800 dark:bg-green-900/20 dark:text-green-200">
+                <strong>Great choice!</strong> You&apos;ll get separate content strategies for both platforms:
+                <ul className="mt-1 list-inside list-disc text-xs">
+                  <li>LinkedIn: Long-form thought leadership (3-5/week)</li>
+                  <li>X/Twitter: Punchy threads & engagement (3-5/day)</li>
+                </ul>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Bio */}
