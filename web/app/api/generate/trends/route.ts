@@ -3,6 +3,12 @@ import Anthropic from "@anthropic-ai/sdk"
 import { supabaseDb } from "@/lib/supabase-db"
 import { getCurrentUser } from "@/lib/session"
 import type { UserProfile } from "@/lib/auth"
+import {
+  withAIGuardrails,
+  rateLimitResponse,
+  aiErrorResponse,
+  extractTextContent,
+} from "@/lib/ai-guardrails"
 
 export interface TrendItem {
   topic: string
@@ -48,20 +54,33 @@ export async function POST(request: NextRequest) {
     const pillars = await supabaseDb.getPillars(userId)
 
     const anthropic = new Anthropic({ apiKey: claudeApiKey })
+    const model = "claude-sonnet-4-20250514"
 
     const prompt = buildTrendAnalysisPrompt(userProfile, pillars, count)
 
-    const response = await anthropic.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 2000,
-      messages: [{ role: "user", content: prompt }],
-    })
+    const result = await withAIGuardrails(
+      userId,
+      "generate/trends",
+      async () => anthropic.messages.create({
+        model,
+        max_tokens: 2000,
+        messages: [{ role: "user", content: prompt }],
+      }),
+      { model }
+    )
+
+    if (!result.success) {
+      if (result.rateLimited) {
+        return rateLimitResponse(result.error!, result.resetAt)
+      }
+      return aiErrorResponse(result.error!)
+    }
 
     let trends: TrendItem[] = []
 
-    if (response.content[0].type === "text") {
+    const text = extractTextContent(result.data!)
+    if (text) {
       try {
-        const text = response.content[0].text.trim()
         // Try to parse JSON from response
         const jsonMatch = text.match(/\[[\s\S]*\]/)
         if (jsonMatch) {

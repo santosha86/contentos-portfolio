@@ -3,6 +3,12 @@ import Anthropic from "@anthropic-ai/sdk"
 import { supabaseDb, Pillar, Angle, ThemeContext } from "@/lib/supabase-db"
 import { getCurrentUser, SessionData } from "@/lib/session"
 import type { UserProfile } from "@/lib/auth"
+import {
+  withAIGuardrails,
+  rateLimitResponse,
+  aiErrorResponse,
+  extractTextContent,
+} from "@/lib/ai-guardrails"
 
 export async function POST(request: NextRequest) {
   try {
@@ -39,6 +45,14 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = sessionData?.user?.userId
+
+    // Require authentication for AI generation
+    if (!userId) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      )
+    }
 
     // Fetch the content item (filtered by userId for data isolation)
     const allContent = await supabaseDb.getContentCalendar(userId)
@@ -94,48 +108,74 @@ export async function POST(request: NextRequest) {
       : []
 
     const anthropic = new Anthropic({ apiKey: claudeApiKey })
+    const model = "claude-sonnet-4-20250514"
 
-    // Generate LinkedIn post
+    // Generate LinkedIn post with guardrails
     const linkedInPrompt = buildLinkedInPrompt(content.topic, content.hook, pillar, angle, voice, pillarContext, userProfile)
-    const linkedInResponse = await anthropic.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 2000,
-      messages: [{ role: "user", content: linkedInPrompt }],
-    })
+    const linkedInResult = await withAIGuardrails(
+      userId,
+      "generate/content/linkedin",
+      async () => anthropic.messages.create({
+        model,
+        max_tokens: 2000,
+        messages: [{ role: "user", content: linkedInPrompt }],
+      }),
+      { model }
+    )
 
-    let liDraft = ""
-    if (linkedInResponse.content[0].type === "text") {
-      liDraft = linkedInResponse.content[0].text.trim()
+    if (!linkedInResult.success) {
+      if (linkedInResult.rateLimited) {
+        return rateLimitResponse(linkedInResult.error!, linkedInResult.resetAt)
+      }
+      return aiErrorResponse(linkedInResult.error!)
     }
 
-    // Generate Twitter/X post
+    const liDraft = extractTextContent(linkedInResult.data!)
+
+    // Generate Twitter/X post with guardrails
     const twitterPrompt = buildTwitterPrompt(content.topic, content.hook, pillar, angle, voice, pillarContext, userProfile)
-    const twitterResponse = await anthropic.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 1000,
-      messages: [{ role: "user", content: twitterPrompt }],
-    })
+    const twitterResult = await withAIGuardrails(
+      userId,
+      "generate/content/twitter",
+      async () => anthropic.messages.create({
+        model,
+        max_tokens: 1000,
+        messages: [{ role: "user", content: twitterPrompt }],
+      }),
+      { model }
+    )
 
-    let xDraft = ""
-    let xContentType = "single"
-    if (twitterResponse.content[0].type === "text") {
-      const parsed = parseTwitterResponse(twitterResponse.content[0].text)
-      xDraft = parsed.content
-      xContentType = parsed.type
+    if (!twitterResult.success) {
+      if (twitterResult.rateLimited) {
+        return rateLimitResponse(twitterResult.error!, twitterResult.resetAt)
+      }
+      return aiErrorResponse(twitterResult.error!)
     }
 
-    // Generate image prompt
+    const twitterText = extractTextContent(twitterResult.data!)
+    const { content: xDraft, type: xContentType } = parseTwitterResponse(twitterText)
+
+    // Generate image prompt with guardrails
     const imagePromptText = buildImagePromptPrompt(content.topic)
-    const imageResponse = await anthropic.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 500,
-      messages: [{ role: "user", content: imagePromptText }],
-    })
+    const imageResult = await withAIGuardrails(
+      userId,
+      "generate/content/image",
+      async () => anthropic.messages.create({
+        model,
+        max_tokens: 500,
+        messages: [{ role: "user", content: imagePromptText }],
+      }),
+      { model }
+    )
 
-    let imagePrompt = ""
-    if (imageResponse.content[0].type === "text") {
-      imagePrompt = imageResponse.content[0].text.trim()
+    if (!imageResult.success) {
+      if (imageResult.rateLimited) {
+        return rateLimitResponse(imageResult.error!, imageResult.resetAt)
+      }
+      return aiErrorResponse(imageResult.error!)
     }
+
+    const imagePrompt = extractTextContent(imageResult.data!)
 
     // Update content in Google Sheets
     const updateSuccess = await supabaseDb.updateContent(contentId, {

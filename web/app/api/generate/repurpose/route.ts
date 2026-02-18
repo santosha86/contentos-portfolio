@@ -3,6 +3,12 @@ import Anthropic from "@anthropic-ai/sdk"
 import { supabaseDb } from "@/lib/supabase-db"
 import { getCurrentUser, SessionData } from "@/lib/session"
 import type { UserProfile } from "@/lib/auth"
+import {
+  withAIGuardrails,
+  rateLimitResponse,
+  aiErrorResponse,
+  extractTextContent,
+} from "@/lib/ai-guardrails"
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,20 +36,17 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Get current authenticated user
-    let sessionData: SessionData | null = null
-    let userProfile: UserProfile | null = null
-
-    try {
-      sessionData = await getCurrentUser()
-      if (sessionData?.profile) {
-        userProfile = sessionData.profile
-      }
-    } catch (error) {
-      console.log("No authenticated user, generating without personalization")
+    // Get current authenticated user - require auth for AI generation
+    const sessionData = await getCurrentUser()
+    if (!sessionData?.user?.userId) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      )
     }
 
-    const userId = sessionData?.user?.userId
+    const userId = sessionData.user.userId
+    const userProfile = sessionData.profile || null
 
     // Fetch the content item
     const allContent = await supabaseDb.getContentCalendar(userId)
@@ -75,6 +78,7 @@ export async function POST(request: NextRequest) {
     const voice = await supabaseDb.getVoice(userId)
 
     const anthropic = new Anthropic({ apiKey: claudeApiKey })
+    const model = "claude-sonnet-4-20250514"
 
     let generatedContent = ""
     let contentType = "single"
@@ -82,19 +86,29 @@ export async function POST(request: NextRequest) {
     if (targetPlatform === "twitter") {
       // Convert LinkedIn to Twitter
       const prompt = buildLinkedInToTwitterPrompt(content.liDraft, voice, userProfile)
-      const response = await anthropic.messages.create({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 1000,
-        messages: [{ role: "user", content: prompt }],
-      })
+      const result = await withAIGuardrails(
+        userId,
+        "generate/repurpose/twitter",
+        async () => anthropic.messages.create({
+          model,
+          max_tokens: 1000,
+          messages: [{ role: "user", content: prompt }],
+        }),
+        { model }
+      )
 
-      if (response.content[0].type === "text") {
-        const parsed = parseTwitterResponse(response.content[0].text)
-        generatedContent = parsed.content
-        contentType = parsed.type
+      if (!result.success) {
+        if (result.rateLimited) {
+          return rateLimitResponse(result.error!, result.resetAt)
+        }
+        return aiErrorResponse(result.error!)
       }
 
-      // Update content in Google Sheets
+      const parsed = parseTwitterResponse(extractTextContent(result.data!))
+      generatedContent = parsed.content
+      contentType = parsed.type
+
+      // Update content in database
       await supabaseDb.updateContent(contentId, {
         xDraft: generatedContent,
         xContentType: contentType,
@@ -109,17 +123,27 @@ export async function POST(request: NextRequest) {
     } else {
       // Convert Twitter to LinkedIn
       const prompt = buildTwitterToLinkedInPrompt(content.xDraft, voice, userProfile)
-      const response = await anthropic.messages.create({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 2000,
-        messages: [{ role: "user", content: prompt }],
-      })
+      const result = await withAIGuardrails(
+        userId,
+        "generate/repurpose/linkedin",
+        async () => anthropic.messages.create({
+          model,
+          max_tokens: 2000,
+          messages: [{ role: "user", content: prompt }],
+        }),
+        { model }
+      )
 
-      if (response.content[0].type === "text") {
-        generatedContent = response.content[0].text.trim()
+      if (!result.success) {
+        if (result.rateLimited) {
+          return rateLimitResponse(result.error!, result.resetAt)
+        }
+        return aiErrorResponse(result.error!)
       }
 
-      // Update content in Google Sheets
+      generatedContent = extractTextContent(result.data!)
+
+      // Update content in database
       await supabaseDb.updateContent(contentId, {
         liDraft: generatedContent,
       })

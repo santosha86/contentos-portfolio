@@ -16,7 +16,23 @@
       "Bash(git add:*)",
       "Bash(git commit -m \"$\\(cat <<''EOF''\nfeat: ContentOS Phase 3 - Complete Supabase migration with RBAC\n\nMajor Features:\n- Supabase PostgreSQL database migration \\(12 tables\\)\n- Role-Based Access Control \\(RBAC\\) with 4 roles\n- Admin account system \\(admin@contentos.app\\)\n- Dashboard header with navigation and logout\n- Selective Typefully posting \\(admin/owner only\\)\n- Rate limiting, audit logging, permission caching\n\nDatabase:\n- 001_initial_schema.sql - Core tables\n- 002_roles_permissions.sql - RBAC tables\n- 003_social_accounts.sql - OAuth preparation \\(pending\\)\n- 004_user_api_keys.sql - Per-user API keys \\(pending\\)\n\nSecurity:\n- lib/roles.ts - Authorization helpers\n- lib/rate-limit.ts - Login rate limiting\n- lib/audit.ts - Audit logging\n- lib/auth-middleware.ts - withAuth HOF\n\nUsers:\n- admin@contentos.app \\(System Admin\\)\n- santosh.achanta64@gmail.com \\(Owner - full access\\)\n- Other users: Can schedule but no Typefully posting\n\nReady for Vercel deployment.\n\n🤖 Generated with [Claude Code]\\(https://claude.com/claude-code\\)\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
       "Bash(git commit:*)",
-      "Bash(npm run lint)"
+      "Bash(npm run lint)",
+      "Bash(npm install:*)",
+      "Bash(npm run build:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:e2e:*)",
+      "Bash(cat:*)",
+      "Bash(npx playwright show-report:*)",
+      "Bash(grep:*)",
+      "Bash(git log:*)",
+      "Bash(curl:*)",
+      "Bash(./node_modules/.bin/tsc:*)",
+      "Bash(npx playwright test:*)",
+      "WebFetch(domain:www.astral.now)",
+      "WebFetch(domain:gizmodo.com)",
+      "Bash(gh api:*)",
+      "WebFetch(domain:smautomation.vercel.app)",
+      "Bash(pkill:*)"
     ]
   }
 }

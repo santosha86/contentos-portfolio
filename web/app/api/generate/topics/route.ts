@@ -4,6 +4,11 @@ import { supabaseDb, ContentItem, Pillar, Schedule, Angle, ThemeContext } from "
 import { v4 as uuidv4 } from "uuid"
 import { getCurrentUser, SessionData } from "@/lib/session"
 import type { UserProfile } from "@/lib/auth"
+import {
+  withAIGuardrails,
+  rateLimitResponse,
+  extractTextContent,
+} from "@/lib/ai-guardrails"
 
 interface TopicGeneration {
   id: string
@@ -46,6 +51,14 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = sessionData?.user?.userId
+
+    // Require authentication for AI generation
+    if (!userId) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      )
+    }
 
     // Fetch configuration data and existing content (filtered by userId if available)
     const [pillars, schedule, angles, voice, existingContent] = await Promise.all([
@@ -114,6 +127,7 @@ export async function POST(request: NextRequest) {
     }
 
     const anthropic = new Anthropic({ apiKey: claudeApiKey })
+    const model = "claude-sonnet-4-20250514"
 
     // Generate topics for each day
     const allTopics: TopicGeneration[] = []
@@ -143,20 +157,30 @@ export async function POST(request: NextRequest) {
       // Build prompt with user context
       const prompt = buildTopicPrompt(pillar, angle, voice, topicsPerDay, dateStr, pillarContext, userProfile)
 
-      try {
-        const response = await anthropic.messages.create({
-          model: "claude-sonnet-4-20250514",
+      // Call AI with guardrails
+      const result = await withAIGuardrails(
+        userId,
+        "generate/topics",
+        async () => anthropic.messages.create({
+          model,
           max_tokens: 2000,
           messages: [{ role: "user", content: prompt }],
-        })
+        }),
+        { model }
+      )
 
-        const content = response.content[0]
-        if (content.type === "text") {
-          const topics = parseTopicResponse(content.text, dateStr, weekday, pillar.id, daySchedule.angleId || "")
-          allTopics.push(...topics)
+      if (!result.success) {
+        if (result.rateLimited) {
+          return rateLimitResponse(result.error!, result.resetAt)
         }
-      } catch (error) {
-        console.error(`Error generating topics for ${dateStr}:`, error)
+        console.error(`Error generating topics for ${dateStr}:`, result.error)
+        continue
+      }
+
+      const textContent = extractTextContent(result.data!)
+      if (textContent) {
+        const topics = parseTopicResponse(textContent, dateStr, weekday, pillar.id, daySchedule.angleId || "")
+        allTopics.push(...topics)
       }
     }
 

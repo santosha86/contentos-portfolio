@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server"
 import Anthropic from "@anthropic-ai/sdk"
 import { supabaseDb } from "@/lib/supabase-db"
 import { getCurrentUser } from "@/lib/session"
+import {
+  withAIGuardrails,
+  rateLimitResponse,
+  aiErrorResponse,
+  extractTextContent,
+} from "@/lib/ai-guardrails"
 
 export async function POST(request: NextRequest) {
   try {
@@ -22,13 +28,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Get current user for data isolation
-    let userId: string | undefined
-    try {
-      const sessionData = await getCurrentUser()
-      userId = sessionData?.user?.userId
-    } catch (error) {
-      console.log("No authenticated user, using default voice settings")
+    // Get current user for data isolation - require auth for AI generation
+    const sessionData = await getCurrentUser()
+    const userId = sessionData?.user?.userId
+
+    if (!userId) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      )
     }
 
     // Fetch voice settings for personalization (filtered by userId)
@@ -38,17 +46,21 @@ export async function POST(request: NextRequest) {
       .join("\n")
 
     const anthropic = new Anthropic({ apiKey: claudeApiKey })
+    const model = "claude-sonnet-4-20250514"
 
     const results: { linkedin?: string; twitter?: string } = {}
 
     // Generate LinkedIn content if requested
     if (platforms.includes("LinkedIn")) {
-      const linkedInResponse = await anthropic.messages.create({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 2000,
-        messages: [{
-          role: "user",
-          content: `${prompt}
+      const linkedInResult = await withAIGuardrails(
+        userId,
+        "generate/template/linkedin",
+        async () => anthropic.messages.create({
+          model,
+          max_tokens: 2000,
+          messages: [{
+            role: "user",
+            content: `${prompt}
 
 Voice Guidelines:
 ${voiceGuidelines || "Professional, insightful, authentic"}
@@ -63,22 +75,32 @@ Write this as a LinkedIn post:
 - No emojis unless absolutely necessary
 
 Write only the post content, no explanations.`
-        }],
-      })
+          }],
+        }),
+        { model }
+      )
 
-      if (linkedInResponse.content[0].type === "text") {
-        results.linkedin = linkedInResponse.content[0].text.trim()
+      if (!linkedInResult.success) {
+        if (linkedInResult.rateLimited) {
+          return rateLimitResponse(linkedInResult.error!, linkedInResult.resetAt)
+        }
+        return aiErrorResponse(linkedInResult.error!)
       }
+
+      results.linkedin = extractTextContent(linkedInResult.data!)
     }
 
     // Generate Twitter content if requested
     if (platforms.includes("Twitter")) {
-      const twitterResponse = await anthropic.messages.create({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 1000,
-        messages: [{
-          role: "user",
-          content: `${prompt}
+      const twitterResult = await withAIGuardrails(
+        userId,
+        "generate/template/twitter",
+        async () => anthropic.messages.create({
+          model,
+          max_tokens: 1000,
+          messages: [{
+            role: "user",
+            content: `${prompt}
 
 Voice Guidelines:
 ${voiceGuidelines || "Concise, punchy, authentic"}
@@ -93,12 +115,19 @@ Write this as a Twitter/X post:
 For threads, separate tweets with ---
 
 Write only the post content, no explanations.`
-        }],
-      })
+          }],
+        }),
+        { model }
+      )
 
-      if (twitterResponse.content[0].type === "text") {
-        results.twitter = twitterResponse.content[0].text.trim()
+      if (!twitterResult.success) {
+        if (twitterResult.rateLimited) {
+          return rateLimitResponse(twitterResult.error!, twitterResult.resetAt)
+        }
+        return aiErrorResponse(twitterResult.error!)
       }
+
+      results.twitter = extractTextContent(twitterResult.data!)
     }
 
     return NextResponse.json({

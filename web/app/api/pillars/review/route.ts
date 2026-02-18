@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server"
 import Anthropic from "@anthropic-ai/sdk"
 import { supabaseDb, ThemeContext } from "@/lib/supabase-db"
 import { getCurrentUser } from "@/lib/session"
+import {
+  withAIGuardrails,
+  extractTextContent,
+} from "@/lib/ai-guardrails"
 
 interface PillarPerformance {
   pillarId: string
@@ -94,6 +98,7 @@ export async function GET(request: NextRequest) {
 
     // Generate AI recommendations
     const recommendations = await generateAIRecommendations(
+      userId,
       pillarPerformance,
       userProfile,
       themeContexts,
@@ -119,6 +124,7 @@ export async function GET(request: NextRequest) {
 }
 
 async function generateAIRecommendations(
+  userId: string,
   performance: PillarPerformance[],
   userProfile: any,
   themeContexts: ThemeContext[],
@@ -133,6 +139,7 @@ async function generateAIRecommendations(
 
   try {
     const anthropic = new Anthropic({ apiKey: claudeApiKey })
+    const model = "claude-sonnet-4-20250514"
 
     // Build context
     const performanceData = performance.map(p => ({
@@ -190,14 +197,24 @@ Return your response as JSON:
 
 Only return the JSON, no other text.`
 
-    const response = await anthropic.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 1500,
-      messages: [{ role: "user", content: prompt }],
-    })
+    const result = await withAIGuardrails(
+      userId,
+      "pillars/review",
+      async () => anthropic.messages.create({
+        model,
+        max_tokens: 1500,
+        messages: [{ role: "user", content: prompt }],
+      }),
+      { model }
+    )
 
-    if (response.content[0].type === "text") {
-      const text = response.content[0].text
+    if (!result.success) {
+      console.error("AI recommendation error:", result.error)
+      return generateBasicRecommendations(performance)
+    }
+
+    const text = extractTextContent(result.data!)
+    if (text) {
       const jsonMatch = text.match(/\{[\s\S]*\}/)
       if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0])
