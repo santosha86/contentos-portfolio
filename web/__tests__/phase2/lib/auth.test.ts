@@ -22,7 +22,8 @@ import {
   hashPassword,
   verifyPassword,
   hashToken,
-  verifyToken,
+  hashTokenLegacy,
+  verifyTokenLegacy,
   getSessionExpiry,
   isSessionExpired,
   validateEmail,
@@ -156,30 +157,42 @@ describe('Auth Utilities - Phase 2', () => {
   })
 
   describe('Token Hashing', () => {
-    describe('hashToken', () => {
-      it('should hash a token', async () => {
+    describe('hashToken (SHA-256 - O(1) lookup)', () => {
+      it('should hash a token deterministically', () => {
         const token = generateSessionToken()
-        const hash = await hashToken(token)
+        const hash1 = hashToken(token)
+        const hash2 = hashToken(token)
 
-        expect(hash).toBeDefined()
-        expect(hash).not.toBe(token)
+        expect(hash1).toBeDefined()
+        expect(hash1).not.toBe(token)
+        expect(hash1).toBe(hash2) // Deterministic - same input = same output
+        expect(hash1).toHaveLength(64) // SHA-256 produces 64 hex chars
+      })
+
+      it('should produce different hashes for different tokens', () => {
+        const token1 = 'token-1'
+        const token2 = 'token-2'
+        const hash1 = hashToken(token1)
+        const hash2 = hashToken(token2)
+
+        expect(hash1).not.toBe(hash2)
       })
     })
 
-    describe('verifyToken', () => {
+    describe('verifyTokenLegacy (bcrypt - for backward compatibility)', () => {
       it('should verify correct token', async () => {
         const token = generateSessionToken()
-        const hash = await hashToken(token)
+        const hash = await hashTokenLegacy(token)
 
-        const isValid = await verifyToken(token, hash)
+        const isValid = await verifyTokenLegacy(token, hash)
         expect(isValid).toBe(true)
       })
 
       it('should reject incorrect token', async () => {
         const token = generateSessionToken()
-        const hash = await hashToken(token)
+        const hash = await hashTokenLegacy(token)
 
-        const isValid = await verifyToken('wrong-token', hash)
+        const isValid = await verifyTokenLegacy('wrong-token', hash)
         expect(isValid).toBe(false)
       })
     })
@@ -327,13 +340,14 @@ describe('Auth Utilities - Phase 2', () => {
     })
 
     describe('createSessionObject', () => {
-      it('should create a valid session object', async () => {
-        const session = await createSessionObject('12345678-1234-1234-1234-123456789012', 'test-token')
+      it('should create a valid session object', () => {
+        const session = createSessionObject('12345678-1234-1234-1234-123456789012', 'test-token')
 
         expect(session.sessionId).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/)
         expect(session.userId).toBe('12345678-1234-1234-1234-123456789012')
         expect(session.tokenHash).toBeDefined()
         expect(session.tokenHash).not.toBe('test-token')
+        expect(session.tokenHash).toHaveLength(64) // SHA-256 hash
         expect(session.deviceInfo).toBeNull()
         expect(session.ipAddress).toBeNull()
         expect(session.isValid).toBe(true)
@@ -342,8 +356,8 @@ describe('Auth Utilities - Phase 2', () => {
         expect(session.lastActiveAt).toBeDefined()
       })
 
-      it('should include optional device info and IP', async () => {
-        const session = await createSessionObject(
+      it('should include optional device info and IP', () => {
+        const session = createSessionObject(
           '12345678-1234-1234-1234-123456789012',
           'test-token',
           'Mozilla/5.0',

@@ -3,7 +3,7 @@ import { supabaseDb } from "@/lib/supabase-db"
 import {
   validatePassword,
   hashPassword,
-  verifyToken,
+  verifyTokenLegacy,
   isResetTokenExpired,
 } from "@/lib/auth"
 
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     for (const storedToken of resetTokens) {
       if (storedToken.used) continue
 
-      const isMatch = await verifyToken(token, storedToken.tokenHash)
+      const isMatch = await verifyTokenLegacy(token, storedToken.tokenHash)
       if (isMatch) {
         validToken = storedToken
         break

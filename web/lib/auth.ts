@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs"
+import * as crypto from "crypto"
 import { v4 as uuidv4 } from "uuid"
 import { cookies } from "next/headers"
 
@@ -111,16 +112,26 @@ export async function verifyPassword(
 }
 
 // Session Token Hashing (for storage)
-export async function hashToken(token: string): Promise<string> {
-  // Use a faster hash for session tokens since they're already random
+// Using SHA-256 for deterministic hashing - enables O(1) database lookups
+export function hashToken(token: string): string {
+  return crypto.createHash("sha256").update(token).digest("hex")
+}
+
+// Legacy bcrypt token hashing (for backward compatibility with old sessions)
+export async function hashTokenLegacy(token: string): Promise<string> {
   return bcrypt.hash(token, 5)
 }
 
-export async function verifyToken(
+export async function verifyTokenLegacy(
   token: string,
   hash: string
 ): Promise<boolean> {
   return bcrypt.compare(token, hash)
+}
+
+// Check if a token hash is SHA-256 (64 hex chars) or bcrypt (starts with $2)
+export function isLegacyTokenHash(hash: string): boolean {
+  return hash.startsWith("$2")
 }
 
 // Session Expiry
@@ -215,17 +226,17 @@ export function createUserObject(
 }
 
 // Session creation helper
-export async function createSessionObject(
+export function createSessionObject(
   userId: string,
   token: string,
   deviceInfo?: string,
   ipAddress?: string
-): Promise<Session> {
+): Session {
   const now = new Date().toISOString()
   return {
     sessionId: generateSessionId(),
     userId,
-    tokenHash: await hashToken(token),
+    tokenHash: hashToken(token), // SHA-256 for O(1) lookups
     deviceInfo: deviceInfo || null,
     ipAddress: ipAddress || null,
     createdAt: now,
@@ -235,18 +246,34 @@ export async function createSessionObject(
   }
 }
 
-// Get current session from token
+// Get current session from token (O(1) with SHA-256, O(n) fallback for legacy bcrypt)
 export async function validateSessionToken(token: string, sessions: Session[]): Promise<Session | null> {
+  // First try SHA-256 direct match (O(1))
+  const sha256Hash = hashToken(token)
+  const directMatch = sessions.find(
+    s => s.tokenHash === sha256Hash && s.isValid && !isSessionExpired(s.expiresAt)
+  )
+  if (directMatch) {
+    return directMatch
+  }
+
+  // Fallback: check legacy bcrypt sessions (O(n) - for backward compatibility)
   for (const session of sessions) {
     if (!session.isValid) continue
     if (isSessionExpired(session.expiresAt)) continue
+    if (!isLegacyTokenHash(session.tokenHash)) continue // Skip SHA-256 (already checked)
 
-    const isMatch = await verifyToken(token, session.tokenHash)
+    const isMatch = await verifyTokenLegacy(token, session.tokenHash)
     if (isMatch) {
       return session
     }
   }
   return null
+}
+
+// Direct O(1) session lookup by token (preferred method)
+export function getTokenHash(token: string): string {
+  return hashToken(token)
 }
 
 // Profile creation helper

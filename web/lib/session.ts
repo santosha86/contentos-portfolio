@@ -1,6 +1,14 @@
 import { cookies } from "next/headers"
 import { supabaseDb } from "./supabase-db"
-import { validateSessionToken, type User, type UserProfile, type UserRole } from "./auth"
+import {
+  getTokenHash,
+  isSessionExpired,
+  isLegacyTokenHash,
+  verifyTokenLegacy,
+  type User,
+  type UserProfile,
+  type UserRole
+} from "./auth"
 
 export interface CurrentUser {
   userId: string
@@ -23,6 +31,8 @@ export interface SessionData {
 /**
  * Get the current authenticated user from the session cookie.
  * Use this in Server Components and Server Actions.
+ *
+ * Performance: O(1) lookup using SHA-256 token hash with fallback for legacy bcrypt sessions.
  */
 export async function getCurrentUser(): Promise<SessionData | null> {
   try {
@@ -33,11 +43,27 @@ export async function getCurrentUser(): Promise<SessionData | null> {
       return null
     }
 
-    // Get all valid sessions
-    const sessions = await supabaseDb.getAllValidSessions()
-    const session = await validateSessionToken(sessionToken, sessions)
+    // O(1) lookup: Query directly by SHA-256 token hash
+    const tokenHash = getTokenHash(sessionToken)
+    let session = await supabaseDb.getSessionByTokenHash(tokenHash)
 
+    // Fallback for legacy bcrypt sessions (will be phased out as users re-login)
     if (!session) {
+      const legacySessions = await supabaseDb.getAllValidSessions()
+      for (const legacySession of legacySessions) {
+        if (!legacySession.isValid) continue
+        if (isSessionExpired(legacySession.expiresAt)) continue
+        if (!isLegacyTokenHash(legacySession.tokenHash)) continue
+
+        const isMatch = await verifyTokenLegacy(sessionToken, legacySession.tokenHash)
+        if (isMatch) {
+          session = legacySession
+          break
+        }
+      }
+    }
+
+    if (!session || !session.isValid || isSessionExpired(session.expiresAt)) {
       return null
     }
 

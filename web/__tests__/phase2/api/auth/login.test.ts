@@ -129,17 +129,18 @@ describe('Login API Logic - Phase 2', () => {
   })
 
   describe('Session Creation', () => {
-    it('should create session with correct fields', async () => {
-      const session = await createSessionObject('12345678-1234-1234-1234-123456789012', 'test-token')
+    it('should create session with correct fields', () => {
+      const session = createSessionObject('12345678-1234-1234-1234-123456789012', 'test-token')
 
       expect(session.sessionId).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/)
       expect(session.userId).toBe('12345678-1234-1234-1234-123456789012')
       expect(session.tokenHash).toBeDefined()
+      expect(session.tokenHash).toHaveLength(64) // SHA-256 hash
       expect(session.isValid).toBe(true)
     })
 
-    it('should include device info when provided', async () => {
-      const session = await createSessionObject(
+    it('should include device info when provided', () => {
+      const session = createSessionObject(
         '12345678-1234-1234-1234-123456789012',
         'test-token',
         'Mozilla/5.0',

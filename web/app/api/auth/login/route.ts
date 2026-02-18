@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
     // Create new session
     const sessionToken = generateSessionToken()
 
-    const session = await createSessionObject(user.userId, sessionToken, userAgent, ipAddress)
+    const session = createSessionObject(user.userId, sessionToken, userAgent, ipAddress)
     const sessionCreated = await supabaseDb.createSession(session)
 
     if (!sessionCreated) {

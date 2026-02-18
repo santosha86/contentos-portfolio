@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { StepNavigation } from "@/components/onboarding/step-navigation"
-import { AlertCircle, User, Briefcase, Target, Users, Linkedin, FileText } from "lucide-react"
+import { AlertCircle, User, Briefcase, Target, Users, Linkedin, FileText, Twitter } from "lucide-react"
 
 interface ProfileData {
   profession: string
@@ -23,6 +23,8 @@ interface ProfileData {
   targetAudience: string
   bio: string
   linkedinUrl: string
+  platformPrimary: "linkedin" | "twitter"
+  platformSecondary: string | null
 }
 
 export default function OnboardingProfilePage() {
@@ -38,6 +40,8 @@ export default function OnboardingProfilePage() {
     targetAudience: "",
     bio: "",
     linkedinUrl: "",
+    platformPrimary: "linkedin",
+    platformSecondary: null,
   })
 
   // Load existing profile data on mount
@@ -56,6 +60,8 @@ export default function OnboardingProfilePage() {
               targetAudience: profile.targetAudience || "",
               bio: profile.bio || "",
               linkedinUrl: profile.linkedinUrl || "",
+              platformPrimary: profile.platformPrimary || "linkedin",
+              platformSecondary: profile.platformSecondary || null,
             })
           }
         }
@@ -94,6 +100,8 @@ export default function OnboardingProfilePage() {
           targetAudience: data.targetAudience.trim() || null,
           bio: data.bio.trim() || null,
           linkedinUrl: data.linkedinUrl.trim() || null,
+          platformPrimary: data.platformPrimary,
+          platformSecondary: data.platformSecondary,
         }),
       })
 
@@ -245,6 +253,115 @@ export default function OnboardingProfilePage() {
             <p className="text-xs text-muted-foreground">
               We&apos;ll use this to better understand your professional background
             </p>
+          </div>
+
+          {/* Platform Selection */}
+          <div className="space-y-4 rounded-lg border bg-muted/30 p-4">
+            <div className="space-y-2">
+              <Label className="text-base font-semibold">
+                Primary Platform <span className="text-destructive">*</span>
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                Which platform do you want to focus on? We&apos;ll optimize your content strategy accordingly.
+              </p>
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-2">
+              <label
+                htmlFor="platform-linkedin"
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-accent ${
+                  data.platformPrimary === "linkedin" ? "border-primary bg-primary/5" : ""
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="platform"
+                  id="platform-linkedin"
+                  value="linkedin"
+                  checked={data.platformPrimary === "linkedin"}
+                  onChange={() => setData({
+                    ...data,
+                    platformPrimary: "linkedin",
+                    platformSecondary: data.platformSecondary === "linkedin" ? null : data.platformSecondary
+                  })}
+                  disabled={loading}
+                  className="mt-1 h-4 w-4 accent-primary"
+                />
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Linkedin className="h-4 w-4 text-[#0077B5]" />
+                    <span className="font-medium">LinkedIn</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    B2B professionals, thought leadership, long-form content. Best for: executives, consultants, career growth.
+                  </p>
+                  <p className="text-xs text-muted-foreground italic">
+                    Typical: 3-5 posts/week
+                  </p>
+                </div>
+              </label>
+
+              <label
+                htmlFor="platform-twitter"
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-accent ${
+                  data.platformPrimary === "twitter" ? "border-primary bg-primary/5" : ""
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="platform"
+                  id="platform-twitter"
+                  value="twitter"
+                  checked={data.platformPrimary === "twitter"}
+                  onChange={() => setData({
+                    ...data,
+                    platformPrimary: "twitter",
+                    platformSecondary: data.platformSecondary === "twitter" ? null : data.platformSecondary
+                  })}
+                  disabled={loading}
+                  className="mt-1 h-4 w-4 accent-primary"
+                />
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Twitter className="h-4 w-4" />
+                    <span className="font-medium">X / Twitter</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Builders, tech community, threads & quick takes. Best for: founders, developers, indie hackers.
+                  </p>
+                  <p className="text-xs text-muted-foreground italic">
+                    Typical: 3-5 posts/day
+                  </p>
+                </div>
+              </label>
+            </div>
+
+            {/* Secondary Platform Option */}
+            <div className="flex items-start gap-3 pt-2">
+              <input
+                type="checkbox"
+                id="secondary-platform"
+                checked={data.platformSecondary !== null}
+                onChange={(e) => {
+                  setData({
+                    ...data,
+                    platformSecondary: e.target.checked
+                      ? (data.platformPrimary === "linkedin" ? "twitter" : "linkedin")
+                      : null
+                  })
+                }}
+                disabled={loading}
+                className="mt-1 h-4 w-4 accent-primary"
+              />
+              <div className="space-y-1">
+                <label htmlFor="secondary-platform" className="cursor-pointer font-normal">
+                  Also create content for {data.platformPrimary === "linkedin" ? "X/Twitter" : "LinkedIn"}
+                </label>
+                <p className="text-xs text-muted-foreground">
+                  We&apos;ll adapt your primary content for the other platform (optional)
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* Bio */}

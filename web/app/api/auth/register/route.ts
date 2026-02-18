@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
                       request.headers.get("x-real-ip") ||
                       undefined
 
-    const session = await createSessionObject(user.userId, sessionToken, deviceInfo, ipAddress)
+    const session = createSessionObject(user.userId, sessionToken, deviceInfo, ipAddress)
     const sessionCreated = await supabaseDb.createSession(session)
 
     if (!sessionCreated) {
