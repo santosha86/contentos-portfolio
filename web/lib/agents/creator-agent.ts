@@ -18,6 +18,7 @@ import {
   PartialContentState,
   GeneratedContent,
   Platform,
+  PlatformStrategy,
   calculateCost,
 } from "./state"
 
@@ -202,6 +203,15 @@ Tweet 8: [CTA - Follow for more, retweet request]`,
 
 /**
  * Creator Agent - Generates platform-optimized content
+ *
+ * Supports platform strategy:
+ * - "same": Content can be generated for any platform, adapted at generation time
+ * - "different": Content is generated only for the specific platform matching the pillar
+ *
+ * The platform is determined by:
+ * 1. topic.platform (explicitly set)
+ * 2. topic.platform (specified in topic)
+ * 3. Default to "linkedin" if not specified
  */
 export async function creatorAgent(
   state: ContentState
@@ -226,8 +236,12 @@ export async function creatorAgent(
     // Get the pillar for this topic
     const pillar = pillars?.find((p) => p.id === topic.pillarId)
 
-    // Select templates based on platform
-    const platform = topic.platform || "linkedin"
+    // Determine the target platform from the topic
+    // Pillars are shared across platforms - platform is determined at content generation time
+    const targetPlatform = topic.platform || "linkedin"
+
+    // Select templates based on platform (use targetPlatform determined above)
+    const platform = targetPlatform
     const templates =
       platform === "twitter" || platform === "x"
         ? TWITTER_TEMPLATES

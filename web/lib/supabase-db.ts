@@ -81,6 +81,31 @@ class SupabaseDbClient {
     return (data || []).map(this.dbToContentItem)
   }
 
+  // Platform-aware content calendar query
+  async getContentCalendarByPlatform(
+    userId: string,
+    platform: "linkedin" | "twitter" | "all"
+  ): Promise<ContentItem[]> {
+    let query = supabaseAdmin
+      .from("content_calendar")
+      .select("*")
+      .eq("user_id", userId)
+      .order("date", { ascending: true })
+
+    if (platform !== "all") {
+      query = query.eq("platform", platform)
+    }
+
+    const { data, error } = await query
+
+    if (error) {
+      console.error("Error fetching content by platform:", error)
+      return []
+    }
+
+    return (data || []).map(this.dbToContentItem)
+  }
+
   async updateContentStatus(id: string, status: ContentItem["status"]): Promise<boolean> {
     const { error } = await supabaseAdmin
       .from("content_calendar")
@@ -155,7 +180,7 @@ class SupabaseDbClient {
     return true
   }
 
-  private dbToContentItem(row: any): ContentItem {
+  private dbToContentItem(row: any): ContentItem & { platform?: string } {
     return {
       id: row.id || row.content_id || "",
       userId: row.user_id || "",
@@ -178,6 +203,7 @@ class SupabaseDbClient {
       xUrl: row.x_url || "",
       createdAt: row.created_at || "",
       updatedAt: row.updated_at || "",
+      platform: row.platform || undefined,
     }
   }
 
@@ -301,11 +327,15 @@ class SupabaseDbClient {
     return db
   }
 
+  // Note: Pillars are ALWAYS shared across platforms
+  // Only schedule and voice have platform-specific configurations
+  // Use getPillars(userId) for all pillar queries
+
   // ==========================================
   // SCHEDULE
   // ==========================================
 
-  async getSchedule(userId?: string): Promise<Schedule[]> {
+  async getSchedule(userId?: string): Promise<(Schedule & { platform?: string | null })[]> {
     let query = supabaseAdmin
       .from("schedule")
       .select("*")
@@ -326,6 +356,35 @@ class SupabaseDbClient {
       day: row.day || "",
       pillarId: row.pillar_id || "",
       angleId: row.angle_id || "",
+      platform: row.platform || null,
+    }))
+  }
+
+  // Platform-aware schedule query
+  async getScheduleByPlatform(userId: string, platform: "linkedin" | "twitter" | "all"): Promise<(Schedule & { platform?: string | null })[]> {
+    let query = supabaseAdmin
+      .from("schedule")
+      .select("*")
+      .eq("user_id", userId)
+
+    if (platform !== "all") {
+      // Get shared schedules (platform is null) AND platform-specific schedules
+      query = query.or(`platform.is.null,platform.eq.${platform}`)
+    }
+
+    const { data, error } = await query
+
+    if (error) {
+      console.error("Error fetching schedule by platform:", error)
+      return []
+    }
+
+    return (data || []).map((row) => ({
+      userId: row.user_id || "",
+      day: row.day || "",
+      pillarId: row.pillar_id || "",
+      angleId: row.angle_id || "",
+      platform: row.platform || null,
     }))
   }
 
@@ -348,6 +407,56 @@ class SupabaseDbClient {
         day: s.day,
         pillar_id: s.pillarId,
         angle_id: s.angleId || null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }))
+
+      const { error: insertError } = await supabaseAdmin
+        .from("schedule")
+        .insert(dbSchedule)
+
+      if (insertError) {
+        console.error("Error inserting schedule:", insertError)
+        return false
+      }
+    }
+
+    return true
+  }
+
+  // Platform-aware schedule update
+  async updateScheduleByPlatform(
+    schedule: (Schedule & { platform?: string | null })[],
+    userId: string,
+    platform: "linkedin" | "twitter" | null
+  ): Promise<boolean> {
+    // Delete existing schedule for user and platform
+    let deleteQuery = supabaseAdmin
+      .from("schedule")
+      .delete()
+      .eq("user_id", userId)
+
+    if (platform === null) {
+      deleteQuery = deleteQuery.is("platform", null)
+    } else {
+      deleteQuery = deleteQuery.eq("platform", platform)
+    }
+
+    const { error: deleteError } = await deleteQuery
+
+    if (deleteError) {
+      console.error("Error deleting old schedule:", deleteError)
+      return false
+    }
+
+    // Insert new schedule
+    if (schedule.length > 0) {
+      const dbSchedule = schedule.map((s) => ({
+        user_id: userId,
+        day: s.day,
+        pillar_id: s.pillarId,
+        angle_id: s.angleId || null,
+        platform: platform,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       }))
@@ -395,6 +504,44 @@ class SupabaseDbClient {
     return voice
   }
 
+  // Platform-aware voice query
+  async getVoiceByPlatform(userId: string, platform: "linkedin" | "twitter" | "all"): Promise<Record<string, string>> {
+    let query = supabaseAdmin
+      .from("voice")
+      .select("*")
+      .eq("user_id", userId)
+
+    if (platform !== "all") {
+      // Get shared voice settings (platform is null) AND platform-specific settings
+      query = query.or(`platform.is.null,platform.eq.${platform}`)
+    }
+
+    const { data, error } = await query
+
+    if (error) {
+      console.error("Error fetching voice by platform:", error)
+      return {}
+    }
+
+    const voice: Record<string, string> = {}
+    // Priority: platform-specific settings override shared settings
+    const sharedSettings: Record<string, string> = {}
+    const platformSettings: Record<string, string> = {}
+
+    for (const row of data || []) {
+      if (row.key) {
+        if (row.platform === platform) {
+          platformSettings[row.key.toLowerCase()] = row.value || ""
+        } else if (!row.platform) {
+          sharedSettings[row.key.toLowerCase()] = row.value || ""
+        }
+      }
+    }
+
+    // Merge: platform-specific overrides shared
+    return { ...sharedSettings, ...platformSettings }
+  }
+
   async updateVoice(voice: Record<string, string>, userId?: string): Promise<boolean> {
     if (!userId) {
       console.error("userId required for updateVoice")
@@ -417,6 +564,55 @@ class SupabaseDbClient {
       user_id: userId,
       key,
       value,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }))
+
+    if (dbVoice.length > 0) {
+      const { error: insertError } = await supabaseAdmin
+        .from("voice")
+        .insert(dbVoice)
+
+      if (insertError) {
+        console.error("Error inserting voice settings:", insertError)
+        return false
+      }
+    }
+
+    return true
+  }
+
+  // Platform-aware voice update
+  async updateVoiceByPlatform(
+    voice: Record<string, string>,
+    userId: string,
+    platform: "linkedin" | "twitter" | null
+  ): Promise<boolean> {
+    // Delete existing voice settings for user and platform
+    let deleteQuery = supabaseAdmin
+      .from("voice")
+      .delete()
+      .eq("user_id", userId)
+
+    if (platform === null) {
+      deleteQuery = deleteQuery.is("platform", null)
+    } else {
+      deleteQuery = deleteQuery.eq("platform", platform)
+    }
+
+    const { error: deleteError } = await deleteQuery
+
+    if (deleteError) {
+      console.error("Error deleting old voice settings:", deleteError)
+      return false
+    }
+
+    // Insert new voice settings
+    const dbVoice = Object.entries(voice).map(([key, value]) => ({
+      user_id: userId,
+      key,
+      value,
+      platform: platform,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }))
@@ -530,7 +726,7 @@ class SupabaseDbClient {
     return true
   }
 
-  private dbToUser(row: any): User {
+  private dbToUser(row: any): User & { platformStrategy?: "same" | "different" } {
     return {
       userId: row.id || "",
       email: row.email || "",
@@ -545,10 +741,11 @@ class SupabaseDbClient {
       updatedAt: row.updated_at || "",
       lastLoginAt: row.last_login_at || null,
       status: row.is_active ? "active" : "inactive",
+      platformStrategy: row.platform_strategy || "same",
     }
   }
 
-  private userToDb(user: Partial<User>): any {
+  private userToDb(user: Partial<User> & { platformStrategy?: "same" | "different" }): any {
     const db: any = {}
     if (user.userId !== undefined) db.id = user.userId
     if (user.email !== undefined) db.email = user.email.toLowerCase().trim()
@@ -560,7 +757,40 @@ class SupabaseDbClient {
     if (user.emailVerified !== undefined) db.email_verified = user.emailVerified
     if (user.lastLoginAt !== undefined) db.last_login_at = user.lastLoginAt
     if (user.status !== undefined) db.is_active = user.status === "active"
+    if (user.platformStrategy !== undefined) db.platform_strategy = user.platformStrategy
     return db
+  }
+
+  // Platform strategy methods
+  async getUserPlatformStrategy(userId: string): Promise<"same" | "different"> {
+    const { data, error } = await supabaseAdmin
+      .from("users")
+      .select("platform_strategy")
+      .eq("id", userId)
+      .single()
+
+    if (error || !data) {
+      return "same" // Default
+    }
+
+    return data.platform_strategy || "same"
+  }
+
+  async updateUserPlatformStrategy(userId: string, strategy: "same" | "different"): Promise<boolean> {
+    const { error } = await supabaseAdmin
+      .from("users")
+      .update({
+        platform_strategy: strategy,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", userId)
+
+    if (error) {
+      console.error("Error updating platform strategy:", error)
+      return false
+    }
+
+    return true
   }
 
   // ==========================================
@@ -758,6 +988,8 @@ class SupabaseDbClient {
       twitterHandle: row.twitter_handle || null,
       websiteUrl: row.website_url || null,
       goals: row.goals || null,
+      detailedObjective: row.detailed_objective || null,
+      cvResumeUrl: row.cv_resume_url || null,
       platformPrimary: row.platform_primary || "linkedin",
       platformSecondary: row.platform_secondary || null,
       createdAt: row.created_at || "",
@@ -780,6 +1012,8 @@ class SupabaseDbClient {
     if (profile.twitterHandle !== undefined) db.twitter_handle = profile.twitterHandle
     if (profile.websiteUrl !== undefined) db.website_url = profile.websiteUrl
     if (profile.goals !== undefined) db.goals = profile.goals
+    if (profile.detailedObjective !== undefined) db.detailed_objective = profile.detailedObjective
+    if (profile.cvResumeUrl !== undefined) db.cv_resume_url = profile.cvResumeUrl
     if (profile.platformPrimary !== undefined) db.platform_primary = profile.platformPrimary
     if (profile.platformSecondary !== undefined) db.platform_secondary = profile.platformSecondary
     return db

@@ -32,12 +32,34 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: true, skipped: true })
     }
 
-    const { profession, industry, experienceYears, goals, targetAudience } = body
+    const {
+      profession,
+      industry,
+      experienceYears,
+      goals,
+      detailedObjective,
+      targetAudience,
+      bio,
+      linkedinUrl,
+      cvResumeUrl,
+    } = body
 
     // Validate required fields
     if (!profession || !industry) {
       return NextResponse.json(
         { error: "Profession and industry are required" },
+        { status: 400 }
+      )
+    }
+    if (!goals) {
+      return NextResponse.json(
+        { error: "Goals are required - they help AI personalize your content" },
+        { status: 400 }
+      )
+    }
+    if (!detailedObjective) {
+      return NextResponse.json(
+        { error: "Detailed objective is required - it shapes your content pillars" },
         { status: 400 }
       )
     }
@@ -47,8 +69,12 @@ export async function PUT(request: NextRequest) {
       profession: profession.trim(),
       industry: industry.trim(),
       experienceYears: experienceYears || null,
-      goals: goals || null,
+      goals: goals.trim(),
+      detailedObjective: detailedObjective.trim(),
       targetAudience: targetAudience || null,
+      bio: bio || null,
+      linkedinUrl: linkedinUrl || null,
+      cvResumeUrl: cvResumeUrl || null,
     })
 
     if (!profileUpdated) {

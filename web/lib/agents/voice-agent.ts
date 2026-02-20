@@ -17,6 +17,7 @@ import {
   ContentState,
   PartialContentState,
   VoiceSignature,
+  PlatformStrategy,
   calculateCost,
 } from "./state"
 
@@ -49,19 +50,29 @@ const STYLE_OPTIONS = [
 
 /**
  * Voice Agent - Analyzes writing to extract voice signature
+ *
+ * Supports platform strategy:
+ * - "same": Single voice signature adapted for both platforms
+ * - "different": Can analyze platform-specific samples for platform-optimized voice
+ *
+ * @param state - Current content state
+ * @param writingSamples - Writing samples to analyze (can include platform-tagged samples)
+ * @param targetPlatform - Optional target platform for platform-specific voice generation
  */
 export async function voiceAgent(
   state: ContentState,
-  writingSamples?: string[]
+  writingSamples?: string[],
+  targetPlatform?: "linkedin" | "twitter"
 ): Promise<PartialContentState> {
-  const { profile, userId } = state
+  const { profile, userId, platformStrategy = "same" } = state
 
   // Check if we have samples to analyze
   const samples = writingSamples || []
 
   if (samples.length === 0) {
     // Return default voice based on profile if no samples
-    const defaultVoice = generateDefaultVoice(profile, state.persona?.type)
+    // When "different" strategy is used, adjust default voice for the target platform
+    const defaultVoice = generateDefaultVoice(profile, state.persona?.type, targetPlatform)
 
     return {
       voiceSignature: defaultVoice,
@@ -77,8 +88,8 @@ export async function voiceAgent(
   }
 
   try {
-    // Build the analysis prompt
-    const prompt = buildVoiceAnalysisPrompt(profile, samples)
+    // Build the analysis prompt with optional platform context
+    const prompt = buildVoiceAnalysisPrompt(profile, samples, targetPlatform)
 
     // Call Claude to analyze voice
     const response = await anthropic.messages.create({
@@ -139,8 +150,8 @@ export async function voiceAgent(
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error in voice agent"
 
-    // Return default voice as fallback
-    const fallbackVoice = generateDefaultVoice(profile, state.persona?.type)
+    // Return default voice as fallback (with platform-specific adjustments if specified)
+    const fallbackVoice = generateDefaultVoice(profile, state.persona?.type, targetPlatform)
 
     return {
       voiceSignature: fallbackVoice,
@@ -157,15 +168,23 @@ export async function voiceAgent(
 }
 
 /**
- * Build the voice analysis prompt
+ * Build the voice analysis prompt with optional platform context
  */
 function buildVoiceAnalysisPrompt(
   profile: ContentState["profile"],
-  samples: string[]
+  samples: string[],
+  targetPlatform?: "linkedin" | "twitter"
 ): string {
   const sampleText = samples
     .map((s, i) => `Sample ${i + 1}:\n${s}`)
     .join("\n\n---\n\n")
+
+  const platformContext = targetPlatform
+    ? `\nTARGET PLATFORM: ${targetPlatform === "linkedin" ? "LinkedIn" : "Twitter/X"}
+${targetPlatform === "linkedin"
+  ? "LinkedIn voice should be more professional, thoughtful, and detailed. Focus on industry expertise."
+  : "Twitter voice should be more conversational, punchy, and direct. Focus on quick insights and engagement."}`
+    : ""
 
   return `You are an expert writing analyst specializing in voice and style analysis for social media content.
 
@@ -174,6 +193,7 @@ AUTHOR CONTEXT:
 - Industry: ${profile.industry}
 - Experience: ${profile.experience} years
 ${profile.bio ? `- Bio: ${profile.bio}` : ""}
+${platformContext}
 
 WRITING SAMPLES TO ANALYZE:
 ${sampleText}
@@ -186,6 +206,7 @@ ANALYSIS INSTRUCTIONS:
 5. Identify words or phrases to avoid
 6. Assess emoji usage patterns
 7. Analyze sentence structure and length
+${targetPlatform ? `8. Optimize the voice signature for ${targetPlatform === "linkedin" ? "LinkedIn" : "Twitter/X"} best practices` : ""}
 
 AVAILABLE OPTIONS:
 - Tones: ${TONE_OPTIONS.join(", ")}
@@ -212,11 +233,12 @@ Return ONLY valid JSON in this exact format:
 }
 
 /**
- * Generate default voice based on profile and persona
+ * Generate default voice based on profile, persona, and target platform
  */
 function generateDefaultVoice(
   profile: ContentState["profile"],
-  personaType?: string
+  personaType?: string,
+  targetPlatform?: "linkedin" | "twitter"
 ): VoiceSignature {
   // Default voice configurations by persona
   const voiceDefaults: Record<string, Partial<VoiceSignature>> = {
@@ -258,16 +280,35 @@ function generateDefaultVoice(
 
   // Adjust based on experience level
   const isExperienced = profile.experience >= 10
-  const vocabularyLevel = isExperienced ? "technical" : (defaults.vocabularyLevel || "moderate")
+  let vocabularyLevel = isExperienced ? "technical" : (defaults.vocabularyLevel || "moderate")
+
+  // Platform-specific adjustments
+  let tone = defaults.tone || "professional"
+  let style = defaults.style || "personal"
+  let emojiUsage = defaults.emojiUsage || "minimal"
+  let sentenceLength = defaults.sentenceLength
+
+  if (targetPlatform === "twitter") {
+    // Twitter voice adjustments: more casual, shorter, emoji-friendly
+    tone = tone === "authoritative" ? "bold" : tone === "professional" ? "conversational" : tone
+    sentenceLength = "short"
+    emojiUsage = emojiUsage === "none" ? "minimal" : emojiUsage
+    vocabularyLevel = vocabularyLevel === "academic" ? "technical" : vocabularyLevel === "technical" ? "moderate" : vocabularyLevel
+  } else if (targetPlatform === "linkedin") {
+    // LinkedIn voice adjustments: more professional, detailed
+    tone = tone === "conversational" ? "friendly" : tone
+    emojiUsage = emojiUsage === "frequent" ? "moderate" : emojiUsage
+    sentenceLength = sentenceLength === "short" ? "medium" : sentenceLength
+  }
 
   return {
-    tone: defaults.tone || "professional",
-    style: defaults.style || "personal",
+    tone,
+    style,
     patterns: [],
     vocabulary: [],
     avoidWords: [],
-    emojiUsage: defaults.emojiUsage || "minimal",
-    sentenceLength: defaults.sentenceLength,
+    emojiUsage: emojiUsage as VoiceSignature["emojiUsage"],
+    sentenceLength: sentenceLength as VoiceSignature["sentenceLength"],
     vocabularyLevel: vocabularyLevel as VoiceSignature["vocabularyLevel"],
     sentenceStructure: defaults.sentenceStructure,
     signaturePhrases: [],

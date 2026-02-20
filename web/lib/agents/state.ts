@@ -81,6 +81,8 @@ export const VoiceSignatureSchema = z.object({
 export type VoiceSignature = z.infer<typeof VoiceSignatureSchema>
 
 // AI-generated content pillar
+// Note: Pillars are ALWAYS shared across platforms - they define WHAT you talk about
+// Platform-specific differences (tone, format, schedule) are handled separately
 export const PillarSchema = z.object({
   id: z.string().uuid(),
   name: z.string().min(1),
@@ -88,7 +90,6 @@ export const PillarSchema = z.object({
   exampleTopics: z.array(z.string()),
   hashtags: z.array(z.string()).optional(),
   aiGenerated: z.boolean(),
-  platform: z.enum(["linkedin", "twitter", "both"]).default("both"),
 })
 export type Pillar = z.infer<typeof PillarSchema>
 
@@ -154,6 +155,10 @@ export const AlgorithmScoresSchema = z.object({
 })
 export type AlgorithmScores = z.infer<typeof AlgorithmScoresSchema>
 
+// Platform strategy type
+export const PlatformStrategySchema = z.enum(["same", "different"])
+export type PlatformStrategy = z.infer<typeof PlatformStrategySchema>
+
 // Posting cadence recommendation
 export const PostingCadenceSchema = z.object({
   linkedin: z.number().min(0).max(14),
@@ -189,6 +194,9 @@ export const ContentStateSchema = z.object({
 
   // User context
   profile: ProfileSchema,
+
+  // Platform strategy
+  platformStrategy: PlatformStrategySchema.optional(),
 
   // Agent outputs
   persona: PersonaResultSchema.optional(),

@@ -376,6 +376,178 @@ describe("Strategy Agent", () => {
     })
   })
 
+  describe("Platform Strategy Support", () => {
+    it("should generate platform-specific pillars for 'different' strategy", async () => {
+      const mockResponse = {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              pillars: [
+                {
+                  name: "LinkedIn Leadership",
+                  description: "Professional insights for LinkedIn",
+                  exampleTopics: ["Career advice", "Industry analysis"],
+                  hashtags: ["#leadership"],
+                  platform: "linkedin",
+                },
+                {
+                  name: "Twitter Tech Talk",
+                  description: "Quick tech insights for Twitter",
+                  exampleTopics: ["Code tips", "Tool reviews"],
+                  hashtags: ["#tech"],
+                  platform: "twitter",
+                },
+              ],
+              postingCadence: {
+                linkedin: 5,
+                twitter: 10,
+                recommendation: "Platform-optimized cadence",
+              },
+            }),
+          },
+        ],
+        usage: { input_tokens: 500, output_tokens: 400 },
+      }
+
+      mockCreate.mockResolvedValue(mockResponse)
+
+      const state = createStateWithPersona(
+        dataScientistProfile,
+        dataScientistPersona
+      )
+      // Set platform strategy to "different"
+      state.platformStrategy = "different"
+
+      const result = await strategyAgent(state)
+
+      expect(result.pillars).toBeDefined()
+
+      // Check that pillars have specific platforms
+      const linkedinPillars = result.pillars?.filter(p => p.platform === "linkedin")
+      const twitterPillars = result.pillars?.filter(p => p.platform === "twitter")
+
+      expect(linkedinPillars?.length).toBeGreaterThan(0)
+      expect(twitterPillars?.length).toBeGreaterThan(0)
+    })
+
+    it("should generate 'both' platform pillars for 'same' strategy", async () => {
+      const mockResponse = {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              pillars: [
+                {
+                  name: "Unified Pillar",
+                  description: "Works on both platforms",
+                  exampleTopics: ["Topic 1", "Topic 2"],
+                  hashtags: ["#content"],
+                  platform: "both",
+                },
+              ],
+              postingCadence: {
+                linkedin: 3,
+                twitter: 5,
+                recommendation: "Standard cadence",
+              },
+            }),
+          },
+        ],
+        usage: { input_tokens: 400, output_tokens: 300 },
+      }
+
+      mockCreate.mockResolvedValue(mockResponse)
+
+      const state = createStateWithPersona(
+        dataScientistProfile,
+        dataScientistPersona
+      )
+      // Set platform strategy to "same" (default)
+      state.platformStrategy = "same"
+
+      const result = await strategyAgent(state)
+
+      expect(result.pillars).toBeDefined()
+      expect(result.pillars?.[0].platform).toBe("both")
+    })
+
+    it("should use fallback pillars with 'both' platform for 'same' strategy", async () => {
+      mockCreate.mockRejectedValue(new Error("API error"))
+
+      const state = createStateWithPersona(
+        dataScientistProfile,
+        dataScientistPersona
+      )
+      state.platformStrategy = "same"
+
+      const result = await strategyAgent(state)
+
+      expect(result.pillars).toBeDefined()
+
+      // All fallback pillars should have "both" platform
+      result.pillars?.forEach(pillar => {
+        expect(pillar.platform).toBe("both")
+      })
+    })
+
+    it("should use fallback pillars with specific platforms for 'different' strategy", async () => {
+      mockCreate.mockRejectedValue(new Error("API error"))
+
+      const state = createStateWithPersona(
+        dataScientistProfile,
+        dataScientistPersona
+      )
+      state.platformStrategy = "different"
+
+      const result = await strategyAgent(state)
+
+      expect(result.pillars).toBeDefined()
+
+      // Fallback pillars should have alternating platforms
+      const linkedinPillars = result.pillars?.filter(p => p.platform === "linkedin")
+      const twitterPillars = result.pillars?.filter(p => p.platform === "twitter")
+
+      // Should have a mix of both platforms
+      expect(linkedinPillars?.length).toBeGreaterThan(0)
+      expect(twitterPillars?.length).toBeGreaterThan(0)
+    })
+
+    it("should default to 'same' strategy when platformStrategy is undefined", async () => {
+      const mockResponse = {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              pillars: [
+                {
+                  name: "Default Pillar",
+                  description: "Test pillar",
+                  exampleTopics: ["Topic"],
+                  platform: "both",
+                },
+              ],
+            }),
+          },
+        ],
+        usage: { input_tokens: 300, output_tokens: 200 },
+      }
+
+      mockCreate.mockResolvedValue(mockResponse)
+
+      const state = createStateWithPersona(
+        dataScientistProfile,
+        dataScientistPersona
+      )
+      // Don't set platformStrategy - should default to "same"
+
+      const result = await strategyAgent(state)
+
+      expect(result.pillars).toBeDefined()
+      expect(result.currentStep).toBe("generate_pillars")
+    })
+  })
+
   describe("Pillar structure validation", () => {
     it("should generate valid pillar IDs (UUIDs)", async () => {
       const mockResponse = {

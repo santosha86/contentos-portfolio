@@ -50,7 +50,8 @@ describe('API: /api/pillars', () => {
       ]
       mockSheetsClient.getPillars.mockResolvedValue(mockPillars)
 
-      const response = await GET()
+      const request = new MockNextRequest('http://localhost:3000/api/pillars', { method: 'GET' })
+      const response = await GET(request as unknown as Parameters<typeof GET>[0])
       const data = await response.json()
 
       expect(response.status).toBe(200)
@@ -61,7 +62,8 @@ describe('API: /api/pillars', () => {
     it('should return 500 on error', async () => {
       mockSheetsClient.getPillars.mockRejectedValue(new Error('Database error'))
 
-      const response = await GET()
+      const request = new MockNextRequest('http://localhost:3000/api/pillars', { method: 'GET' })
+      const response = await GET(request as unknown as Parameters<typeof GET>[0])
       const data = await response.json()
 
       expect(response.status).toBe(500)

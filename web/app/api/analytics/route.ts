@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"
+import { NextRequest, NextResponse } from "next/server"
 import { supabaseDb } from "@/lib/supabase-db"
 import { getCurrentUser } from "@/lib/session"
 
@@ -47,7 +47,7 @@ const OWNER_EMAILS = [
   "santosh.achanta64@gmail.com"
 ]
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const sessionData = await getCurrentUser()
     if (!sessionData?.user) {
@@ -61,19 +61,26 @@ export async function GET() {
     const userEmail = sessionData.user.email
     const isOwner = OWNER_EMAILS.includes(userEmail)
 
+    // Get platform filter from query params
+    const platformParam = request.nextUrl.searchParams.get("platform")
+    const platformFilter = platformParam && ["linkedin", "twitter"].includes(platformParam)
+      ? platformParam as "linkedin" | "twitter"
+      : null
+
     // Get pillars for theme names
     const pillars = await supabaseDb.getPillars(userId)
     const pillarMap = new Map(pillars.map(p => [p.id, p.name]))
 
     // For non-owner users, always show sample analytics data
     if (!isOwner) {
-      const sampleSummary = generateSampleAnalytics(pillars)
+      const sampleSummary = generateSampleAnalytics(pillars, platformFilter)
       return NextResponse.json({
         success: true,
         summary: sampleSummary,
         rawData: [],
         isMockData: true,
         isSampleData: true,
+        platformFilter,
       })
     }
 
@@ -91,8 +98,13 @@ export async function GET() {
       analyticsData = generateMockAnalytics(publishedContent, userId)
     }
 
+    // Filter analytics by platform if specified
+    if (platformFilter) {
+      analyticsData = analyticsData.filter(a => a.platform === platformFilter)
+    }
+
     // Calculate summary metrics
-    const summary = calculateAnalyticsSummary(analyticsData, publishedContent, pillarMap)
+    const summary = calculateAnalyticsSummary(analyticsData, publishedContent, pillarMap, platformFilter)
 
     return NextResponse.json({
       success: true,
@@ -100,6 +112,7 @@ export async function GET() {
       rawData: analyticsData,
       isMockData: analyticsData.length > 0 && !analyticsData[0].fetchedAt?.includes("T"),
       isSampleData: false,
+      platformFilter,
     })
   } catch (error) {
     console.error("Error getting analytics:", error)
@@ -170,7 +183,10 @@ function randomBetween(min: number, max: number): number {
 }
 
 // Generate realistic sample analytics for non-owner users
-function generateSampleAnalytics(pillars: Array<{ id: string; name: string }>): AnalyticsSummary {
+function generateSampleAnalytics(
+  pillars: Array<{ id: string; name: string }>,
+  platformFilter?: "linkedin" | "twitter" | null
+): AnalyticsSummary {
   // Use first 3 pillars or create sample themes if none exist
   const themes = pillars.length > 0
     ? pillars.slice(0, 3).map(p => ({ id: p.id, name: p.name }))
@@ -180,71 +196,49 @@ function generateSampleAnalytics(pillars: Array<{ id: string; name: string }>): 
         { id: "sample-3", name: "How-To Guides" },
       ]
 
-  // Sample engagement numbers (realistic for a growing account)
-  const totalImpressions = 12450
-  const totalEngagement = 847
-  const postCount = 18
+  // All sample posts
+  const allPosts = [
+    { id: "sample-post-1", topic: "5 lessons I learned from launching my first product", platform: "linkedin", engagement: 124, date: getRelativeDate(-2) },
+    { id: "sample-post-2", topic: "The future of AI in content creation", platform: "linkedin", engagement: 98, date: getRelativeDate(-5) },
+    { id: "sample-post-3", topic: "Why consistency beats perfection", platform: "twitter", engagement: 76, date: getRelativeDate(-7) },
+    { id: "sample-post-4", topic: "How I grew my network by 500% in 6 months", platform: "linkedin", engagement: 65, date: getRelativeDate(-10) },
+    { id: "sample-post-5", topic: "Thread: Building in public - week 4 update", platform: "twitter", engagement: 52, date: getRelativeDate(-12) },
+  ]
+
+  // Filter posts by platform if specified
+  const filteredPosts = platformFilter
+    ? allPosts.filter(p => p.platform === platformFilter)
+    : allPosts
+
+  // Platform breakdown - always show both, but with zeros for filtered platform
+  const linkedinPosts = platformFilter === "twitter" ? 0 : 12
+  const linkedinEngagement = platformFilter === "twitter" ? 0 : 624
+  const twitterPosts = platformFilter === "linkedin" ? 0 : 6
+  const twitterEngagement = platformFilter === "linkedin" ? 0 : 223
+
+  // Calculate totals based on filter
+  const totalImpressions = platformFilter === "linkedin" ? 9200 : platformFilter === "twitter" ? 3250 : 12450
+  const totalEngagement = platformFilter === "linkedin" ? 624 : platformFilter === "twitter" ? 223 : 847
+  const postCount = platformFilter === "linkedin" ? 12 : platformFilter === "twitter" ? 6 : 18
 
   return {
     totalImpressions,
     totalEngagement,
-    engagementRate: Math.round((totalEngagement / totalImpressions) * 10000) / 100, // ~6.8%
+    engagementRate: Math.round((totalEngagement / totalImpressions) * 10000) / 100,
     postCount,
-    avgEngagementPerPost: Math.round(totalEngagement / postCount), // ~47
+    avgEngagementPerPost: postCount > 0 ? Math.round(totalEngagement / postCount) : 0,
     topPerformingTheme: themes[0]?.name || "Industry Insights",
     platformBreakdown: {
-      linkedin: {
-        posts: 12,
-        engagement: 624,
-      },
-      twitter: {
-        posts: 6,
-        engagement: 223,
-      },
+      linkedin: { posts: linkedinPosts, engagement: linkedinEngagement },
+      twitter: { posts: twitterPosts, engagement: twitterEngagement },
     },
     themeBreakdown: themes.map((theme, index) => ({
       themeId: theme.id,
       theme: theme.name,
-      posts: [8, 6, 4][index] || 4,
+      posts: platformFilter ? Math.ceil(([8, 6, 4][index] || 4) / 2) : [8, 6, 4][index] || 4,
       avgEngagement: [62, 48, 35][index] || 35,
     })),
-    recentPosts: [
-      {
-        id: "sample-post-1",
-        topic: "5 lessons I learned from launching my first product",
-        platform: "linkedin",
-        engagement: 124,
-        date: getRelativeDate(-2),
-      },
-      {
-        id: "sample-post-2",
-        topic: "The future of AI in content creation",
-        platform: "linkedin",
-        engagement: 98,
-        date: getRelativeDate(-5),
-      },
-      {
-        id: "sample-post-3",
-        topic: "Why consistency beats perfection",
-        platform: "twitter",
-        engagement: 76,
-        date: getRelativeDate(-7),
-      },
-      {
-        id: "sample-post-4",
-        topic: "How I grew my network by 500% in 6 months",
-        platform: "linkedin",
-        engagement: 65,
-        date: getRelativeDate(-10),
-      },
-      {
-        id: "sample-post-5",
-        topic: "Thread: Building in public - week 4 update",
-        platform: "twitter",
-        engagement: 52,
-        date: getRelativeDate(-12),
-      },
-    ],
+    recentPosts: filteredPosts,
   }
 }
 
@@ -258,7 +252,8 @@ function getRelativeDate(daysAgo: number): string {
 function calculateAnalyticsSummary(
   analytics: ContentAnalytics[],
   content: Array<{ id: string; topic: string; pillarId?: string; date?: string; status: string }>,
-  pillarMap: Map<string, string>
+  pillarMap: Map<string, string>,
+  platformFilter?: "linkedin" | "twitter" | null
 ): AnalyticsSummary {
   // Calculate totals
   const totalImpressions = analytics.reduce((sum, a) => sum + a.impressions, 0)

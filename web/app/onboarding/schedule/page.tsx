@@ -13,8 +13,14 @@ import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { StepNavigation } from "@/components/onboarding/step-navigation"
 import { cn } from "@/lib/utils"
-import { AlertCircle, Calendar, Check, ChevronDown, Settings2 } from "lucide-react"
+import { AlertCircle, Calendar, Check, ChevronDown, Settings2, Layers, Split } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Pillar } from "@/lib/sheets"
+
+// Platform types
+type PlatformStrategy = "same" | "different"
+type PlatformFilter = "all" | "linkedin" | "twitter"
 
 const DAYS = [
   { id: "Monday", short: "Mon", label: "Monday" },
@@ -49,14 +55,17 @@ export default function OnboardingSchedulePage() {
   const [pillars, setPillars] = useState<Pillar[]>([])
   const [dayAssignments, setDayAssignments] = useState<DayAssignment[]>([])
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const [platformStrategy, setPlatformStrategy] = useState<PlatformStrategy>("same")
+  const [platformFilter, setPlatformFilter] = useState<PlatformFilter>("all")
 
-  // Load existing schedule and pillars
+  // Load existing schedule, pillars, and platform strategy
   useEffect(() => {
     async function loadData() {
       try {
-        const [scheduleRes, pillarsRes] = await Promise.all([
+        const [scheduleRes, pillarsRes, userRes] = await Promise.all([
           fetch("/api/schedule"),
           fetch("/api/pillars"),
+          fetch("/api/auth/me"),
         ])
 
         if (pillarsRes.ok) {
@@ -64,14 +73,22 @@ export default function OnboardingSchedulePage() {
           setPillars(pillarsData)
         }
 
+        // Load platform strategy from user
+        if (userRes.ok) {
+          const userData = await userRes.json()
+          if (userData.user?.platformStrategy) {
+            setPlatformStrategy(userData.user.platformStrategy as PlatformStrategy)
+          }
+        }
+
         if (scheduleRes.ok) {
           const data = await scheduleRes.json()
-          if (data.schedule && data.schedule.length > 0) {
-            const days = data.schedule.map((s: { day: string }) => s.day)
+          if (data && data.length > 0) {
+            const days = data.map((s: { day: string }) => s.day)
             setSelectedDays(days)
             // Set day assignments
             setDayAssignments(
-              data.schedule.map((s: { day: string; pillarId: string }) => ({
+              data.map((s: { day: string; pillarId: string }) => ({
                 day: s.day,
                 pillarId: s.pillarId || "",
               }))
@@ -80,7 +97,7 @@ export default function OnboardingSchedulePage() {
             const matchingPreset = FREQUENCY_OPTIONS.find(
               f => f.id !== "custom" &&
               f.days.length === days.length &&
-              f.days.every(d => days.includes(d))
+              f.days.every((d: string) => days.includes(d))
             )
             setSelectedFrequency(matchingPreset?.id || "custom")
           }
@@ -206,6 +223,53 @@ export default function OnboardingSchedulePage() {
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
+          )}
+
+          {/* Platform Tabs (only for "different" strategy) */}
+          {platformStrategy === "different" && (
+            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/30">
+              <div className="flex items-center gap-2 mb-3">
+                <Split className="h-4 w-4 text-blue-500" />
+                <span className="text-sm font-medium">Platform-Specific Schedule</span>
+                <Badge variant="secondary" className="text-xs">Active</Badge>
+              </div>
+              <p className="text-sm text-muted-foreground mb-4">
+                Configure different posting schedules for each platform.
+                LinkedIn typically needs 3-5 posts/week, while X/Twitter benefits from 1-5 posts/day.
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant={platformFilter === "all" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setPlatformFilter("all")}
+                  className="gap-1"
+                >
+                  <Layers className="h-3 w-3" />
+                  All Platforms
+                </Button>
+                <Button
+                  variant={platformFilter === "linkedin" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setPlatformFilter("linkedin")}
+                >
+                  LinkedIn
+                </Button>
+                <Button
+                  variant={platformFilter === "twitter" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setPlatformFilter("twitter")}
+                >
+                  X / Twitter
+                </Button>
+              </div>
+              {platformFilter !== "all" && (
+                <p className="mt-3 text-xs text-blue-600 dark:text-blue-400">
+                  {platformFilter === "linkedin"
+                    ? "Tip: LinkedIn posts perform best on weekday mornings (Tue-Thu)."
+                    : "Tip: X/Twitter rewards consistency. Consider posting multiple times per day."}
+                </p>
+              )}
+            </div>
           )}
 
           {/* Frequency presets */}

@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server"
 import { supabaseDb } from "@/lib/supabase-db"
 import { getCurrentUser } from "@/lib/session"
 
+// Pillars are always shared across platforms - they define WHAT you talk about
+// Platform-specific differences (tone, format, schedule) are handled separately
 export async function GET() {
   try {
-    // Get current user for filtering
     const session = await getCurrentUser()
     if (!session) {
       return NextResponse.json(
@@ -35,8 +36,12 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    // Add userId to the pillar
-    const pillarWithUser = { ...body, userId: session.user.userId }
+
+    // Add userId to the pillar (pillars are always shared across platforms)
+    const pillarWithUser = {
+      ...body,
+      userId: session.user.userId,
+    }
     const success = await supabaseDb.appendPillar(pillarWithUser)
 
     if (success) {

@@ -31,14 +31,13 @@ interface CustomTheme {
   isCustom: true
 }
 
-// AI-generated pillar
+// AI-generated pillar (pillars are always shared across platforms)
 interface AIPillar {
   id: string
   name: string
   description: string
   exampleTopics?: string[]
   aiGenerated: true
-  platform?: "linkedin" | "twitter" | "both"
 }
 
 // Profile data for AI generation
@@ -124,20 +123,18 @@ export default function OnboardingThemesPage() {
 
       const result = await res.json()
       if (result.success && result.pillars) {
-        // Convert API pillars to AIPillar format
+        // Convert API pillars to AIPillar format (pillars are always shared)
         const pillars: AIPillar[] = result.pillars.map((p: {
           id: string
           name: string
           description: string
           exampleTopics?: string[]
-          platform?: string
         }) => ({
           id: p.id,
           name: p.name,
           description: p.description,
           exampleTopics: p.exampleTopics,
           aiGenerated: true as const,
-          platform: p.platform as "linkedin" | "twitter" | "both",
         }))
         setAiPillars(pillars)
         // Auto-select first 3 AI pillars

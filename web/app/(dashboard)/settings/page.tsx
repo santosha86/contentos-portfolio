@@ -4,7 +4,9 @@ import { useEffect, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Key, Globe, User, CheckCircle2, XCircle, Loader2, ExternalLink, Pencil, Save, X, Plus, RefreshCw, Sparkles, Trash2, FileText } from "lucide-react"
+import { Key, Globe, User, CheckCircle2, XCircle, Loader2, ExternalLink, Pencil, Save, X, Plus, RefreshCw, Sparkles, Trash2, FileText, Layers, Split } from "lucide-react"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
 interface ConnectionStatus {
@@ -66,6 +68,10 @@ export default function SettingsPage() {
   const [savingTimezone, setSavingTimezone] = useState(false)
   const [detectedTimezone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
 
+  // Platform strategy state
+  const [platformStrategy, setPlatformStrategy] = useState<"same" | "different">("same")
+  const [savingStrategy, setSavingStrategy] = useState(false)
+
   useEffect(() => {
     fetchData()
   }, [])
@@ -101,6 +107,13 @@ export default function SettingsPage() {
         const settingsData = await settingsRes.json()
         setTimezone(settingsData.timezone || detectedTimezone)
         setAvailableTimezones(settingsData.availableTimezones || [])
+      }
+
+      // Fetch platform strategy
+      const strategyRes = await fetch("/api/user/strategy")
+      if (strategyRes.ok) {
+        const strategyData = await strategyRes.json()
+        setPlatformStrategy(strategyData.platformStrategy || "same")
       }
     } catch (error) {
       console.error("Error fetching data:", error)
@@ -283,6 +296,27 @@ export default function SettingsPage() {
     }
   }
 
+  const handleSavePlatformStrategy = async (strategy: "same" | "different") => {
+    setSavingStrategy(true)
+    try {
+      const response = await fetch("/api/user/strategy", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ platformStrategy: strategy }),
+      })
+      if (response.ok) {
+        setPlatformStrategy(strategy)
+      } else {
+        alert("Failed to save platform strategy")
+      }
+    } catch (error) {
+      console.error("Error saving platform strategy:", error)
+      alert("Failed to save platform strategy")
+    } finally {
+      setSavingStrategy(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center">
@@ -420,6 +454,80 @@ export default function SettingsPage() {
                 This will check all scheduled content with Typefully IDs and update their status to &quot;published&quot; if they have been posted.
               </p>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Platform Strategy */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Layers className="h-5 w-5" />
+              <CardTitle>Content Strategy Mode</CardTitle>
+            </div>
+            <CardDescription>
+              Choose how content is managed across LinkedIn and X/Twitter
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <RadioGroup
+              value={platformStrategy}
+              onValueChange={(value: string) => handleSavePlatformStrategy(value as "same" | "different")}
+              className="space-y-4"
+              disabled={savingStrategy}
+            >
+              {/* Same Strategy Option */}
+              <div className="flex items-start space-x-3 rounded-lg border p-4">
+                <RadioGroupItem value="same" id="strategy-same" className="mt-1" />
+                <div className="flex-1">
+                  <Label htmlFor="strategy-same" className="cursor-pointer">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Layers className="h-4 w-4" />
+                      <span className="font-medium">Same Strategy</span>
+                      <Badge variant="secondary" className="text-xs">Recommended</Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      One unified content plan for both platforms. Your content is automatically
+                      adapted for each platform&apos;s format and style.
+                    </p>
+                  </Label>
+                </div>
+              </div>
+
+              {/* Different Strategy Option */}
+              <div className="flex items-start space-x-3 rounded-lg border p-4">
+                <RadioGroupItem value="different" id="strategy-different" className="mt-1" />
+                <div className="flex-1">
+                  <Label htmlFor="strategy-different" className="cursor-pointer">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Split className="h-4 w-4" />
+                      <span className="font-medium">Different Strategy</span>
+                      <Badge variant="outline" className="text-xs">Power Users</Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      Separate content streams for each platform. Customize pillars, posting frequency,
+                      and voice tone independently for LinkedIn and X/Twitter.
+                    </p>
+                  </Label>
+                </div>
+              </div>
+            </RadioGroup>
+
+            {savingStrategy && (
+              <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Saving...
+              </div>
+            )}
+
+            {platformStrategy === "different" && (
+              <div className="mt-4 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 p-4">
+                <p className="text-sm text-blue-700 dark:text-blue-300">
+                  <strong>Different Strategy Active:</strong> You can now configure separate
+                  content pillars, schedules, and voice settings for each platform in the
+                  respective settings pages.
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 

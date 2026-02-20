@@ -53,6 +53,8 @@ export interface UserProfile {
   twitterHandle: string | null
   websiteUrl: string | null
   goals: string | null
+  detailedObjective: string | null  // Detailed description of content objectives
+  cvResumeUrl: string | null        // Optional URL to uploaded CV/resume
   platformPrimary: string
   platformSecondary: string | null
   createdAt: string
@@ -293,6 +295,8 @@ export function createProfileObject(userId: string): UserProfile {
     twitterHandle: null,
     websiteUrl: null,
     goals: null,
+    detailedObjective: null,
+    cvResumeUrl: null,
     platformPrimary: "linkedin",
     platformSecondary: null,
     createdAt: now,

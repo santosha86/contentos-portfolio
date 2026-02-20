@@ -20,6 +20,7 @@ import {
   PersonaType,
   PostingCadence,
   ContentMix,
+  PlatformStrategy,
   calculateCost,
 } from "./state"
 
@@ -46,11 +47,14 @@ const PILLAR_COUNT = {
 
 /**
  * Strategy Agent - Generates personalized content pillars
+ *
+ * Note: Pillars are ALWAYS shared across platforms - they define WHAT you talk about.
+ * Platform-specific differences (tone, format, schedule) are handled by other agents.
  */
 export async function strategyAgent(
   state: ContentState
 ): Promise<PartialContentState> {
-  const { profile, persona, userId } = state
+  const { profile, persona } = state
 
   if (!persona) {
     return {
@@ -70,6 +74,13 @@ export async function strategyAgent(
     // Build context for AI
     const strategyContext = buildStrategyContext(profile, persona.type)
 
+    // Pillars are always shared - they define WHAT you talk about
+    // Platform-specific differences are handled during content generation
+    const pillarInstructions = `Generate ${PILLAR_COUNT.optimal} content pillars that define the user's expertise areas.
+These pillars define WHAT topics they cover - the same pillars work for all platforms.
+Platform-specific adaptations (tone, format, length) happen during content generation.
+Pillars should leverage their ${profile.profession} expertise in ${profile.industry}.`
+
     // Call Claude to generate pillars
     const response = await anthropic.messages.create({
       model: "claude-sonnet-4-20250514",
@@ -85,14 +96,15 @@ ${strategyContext}
 PERSONA: ${persona.type} (${persona.confidence}% confidence)
 Reasoning: ${persona.reasoning}
 
-TASK: Generate ${PILLAR_COUNT.optimal} content pillars SPECIFICALLY tailored to this person's profession and goals.
+${pillarInstructions}
+
+TASK: Generate content pillars SPECIFICALLY tailored to this person's profession and goals.
 
 CRITICAL REQUIREMENTS:
 1. Pillars must be SPECIFIC to their profession (e.g., "ML Model Deployment" for a Data Scientist, NOT generic "Technical Skills")
 2. Each pillar should help them achieve their stated goals
-3. Pillars should work well on ${PLATFORM_RECOMMENDATIONS[persona.type].primary} (primary) and ${PLATFORM_RECOMMENDATIONS[persona.type].secondary} (secondary)
-4. Include example topics that are immediately actionable
-5. Suggest relevant hashtags for each pillar (max 3 per pillar)
+3. Include example topics that are immediately actionable
+4. Suggest relevant hashtags for each pillar (max 3 per pillar)
 
 AVOID:
 - Generic pillars like "Industry Insights" or "Professional Development"
@@ -110,8 +122,7 @@ Return ONLY valid JSON in this exact format:
         "Specific topic 2 based on their experience",
         "Specific topic 3 aligned with their goals"
       ],
-      "hashtags": ["#relevantHashtag1", "#relevantHashtag2"],
-      "platform": "both"
+      "hashtags": ["#relevantHashtag1", "#relevantHashtag2"]
     }
   ],
   "postingCadence": {
@@ -147,7 +158,6 @@ Return ONLY valid JSON in this exact format:
         description: string
         exampleTopics: string[]
         hashtags?: string[]
-        platform?: "linkedin" | "twitter" | "both"
       }) => ({
         id: uuidv4(),
         name: p.name,
@@ -155,7 +165,6 @@ Return ONLY valid JSON in this exact format:
         exampleTopics: p.exampleTopics,
         hashtags: p.hashtags || [],
         aiGenerated: true,
-        platform: p.platform || "both",
       })
     )
 
@@ -259,6 +268,7 @@ function extractJSON(text: string): string {
 
 /**
  * Generate fallback pillars based on persona (rule-based)
+ * Pillars are always shared across platforms - they define WHAT you talk about
  */
 function generateFallbackPillars(
   profile: ContentState["profile"],
@@ -275,7 +285,6 @@ function generateFallbackPillars(
           "Why I almost quit (and what kept me going)",
         ],
         hashtags: ["#buildinpublic", "#startup"],
-        platform: "both",
       },
       {
         name: "Technical Insights",
@@ -286,7 +295,6 @@ function generateFallbackPillars(
           "Tech stack decisions explained",
         ],
         hashtags: ["#tech", "#coding"],
-        platform: "twitter",
       },
       {
         name: "Founder Lessons",
@@ -297,7 +305,6 @@ function generateFallbackPillars(
           "Metrics that actually matter",
         ],
         hashtags: ["#founder", "#entrepreneurship"],
-        platform: "linkedin",
       },
       {
         name: "Industry Perspectives",
@@ -308,7 +315,6 @@ function generateFallbackPillars(
           "Hot takes on recent announcements",
         ],
         hashtags: ["#insights"],
-        platform: "both",
       },
     ],
     "thought-leader": [
@@ -321,7 +327,6 @@ function generateFallbackPillars(
           "Lessons from my best mentors",
         ],
         hashtags: ["#leadership", "#management"],
-        platform: "linkedin",
       },
       {
         name: "Industry Analysis",
@@ -332,7 +337,6 @@ function generateFallbackPillars(
           "Why conventional wisdom is wrong about...",
         ],
         hashtags: ["#industryinsights"],
-        platform: "linkedin",
       },
       {
         name: "Career Wisdom",
@@ -343,7 +347,6 @@ function generateFallbackPillars(
           "How to get promoted (really)",
         ],
         hashtags: ["#careeradvice"],
-        platform: "linkedin",
       },
       {
         name: "Contrarian Views",
@@ -354,7 +357,6 @@ function generateFallbackPillars(
           "The uncomfortable truth about...",
         ],
         hashtags: ["#thoughtleadership"],
-        platform: "both",
       },
     ],
     career: [
@@ -367,7 +369,6 @@ function generateFallbackPillars(
           "Tools that made me more effective",
         ],
         hashtags: ["#skills"],
-        platform: "linkedin",
       },
       {
         name: "Learning Journey",
@@ -378,7 +379,6 @@ function generateFallbackPillars(
           "How I stay current in my field",
         ],
         hashtags: ["#learning", "#growth"],
-        platform: "linkedin",
       },
       {
         name: "Industry Insights",
@@ -389,7 +389,6 @@ function generateFallbackPillars(
           "Day in the life of a [role]",
         ],
         hashtags: ["#careertips"],
-        platform: "linkedin",
       },
       {
         name: "Personal Stories",
@@ -400,7 +399,6 @@ function generateFallbackPillars(
           "What I'd tell my younger self",
         ],
         hashtags: ["#careerjourney"],
-        platform: "linkedin",
       },
     ],
     "personal-brand": [
@@ -413,7 +411,6 @@ function generateFallbackPillars(
           "Lessons from [specific project/experience]",
         ],
         hashtags: ["#expertise"],
-        platform: "linkedin",
       },
       {
         name: "Industry Perspectives",
@@ -424,7 +421,6 @@ function generateFallbackPillars(
           "My take on [recent development]",
         ],
         hashtags: ["#industryinsights"],
-        platform: "both",
       },
       {
         name: "Personal Stories",
@@ -435,7 +431,6 @@ function generateFallbackPillars(
           "The moment that defined my career",
         ],
         hashtags: ["#authenticity"],
-        platform: "linkedin",
       },
       {
         name: "Practical Tips",
@@ -446,12 +441,14 @@ function generateFallbackPillars(
           "How to [achieve specific result]",
         ],
         hashtags: ["#tips", "#howto"],
-        platform: "both",
       },
     ],
   }
 
-  return basePillars[personaType].map((pillar) => ({
+  const pillars = basePillars[personaType]
+
+  // Return pillars with generated IDs
+  return pillars.map((pillar) => ({
     ...pillar,
     id: uuidv4(),
     aiGenerated: false, // Mark as fallback/template

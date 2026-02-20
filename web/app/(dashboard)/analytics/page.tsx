@@ -5,8 +5,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { BarChart3, TrendingUp, Eye, Heart, MessageSquare, Share2, RefreshCw, Linkedin, Twitter } from "lucide-react"
+import { BarChart3, TrendingUp, Eye, Heart, MessageSquare, Share2, RefreshCw, Linkedin, Twitter, Layers, Split } from "lucide-react"
 import { AnalyticsInsights } from "@/components/analytics-insights"
+
+type PlatformStrategy = "same" | "different"
+type PlatformFilter = "all" | "linkedin" | "twitter"
 
 interface AnalyticsSummary {
   totalImpressions: number
@@ -40,19 +43,34 @@ export default function AnalyticsPage() {
   const [isMockData, setIsMockData] = useState(false)
   const [isSampleData, setIsSampleData] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [platformStrategy, setPlatformStrategy] = useState<PlatformStrategy>("same")
+  const [platformFilter, setPlatformFilter] = useState<PlatformFilter>("all")
 
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = async (platform?: PlatformFilter) => {
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch("/api/analytics")
-      if (!response.ok) {
+      const platformParam = platform && platform !== "all" ? `?platform=${platform}` : ""
+      const [analyticsRes, userRes] = await Promise.all([
+        fetch(`/api/analytics${platformParam}`),
+        fetch("/api/auth/me"),
+      ])
+
+      if (!analyticsRes.ok) {
         throw new Error("Failed to fetch analytics")
       }
-      const data = await response.json()
+      const data = await analyticsRes.json()
       setSummary(data.summary)
       setIsMockData(data.isMockData)
       setIsSampleData(data.isSampleData || false)
+
+      // Load platform strategy
+      if (userRes.ok) {
+        const userData = await userRes.json()
+        if (userData.user?.platformStrategy) {
+          setPlatformStrategy(userData.user.platformStrategy as PlatformStrategy)
+        }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load analytics")
     } finally {
@@ -63,6 +81,12 @@ export default function AnalyticsPage() {
   useEffect(() => {
     fetchAnalytics()
   }, [])
+
+  useEffect(() => {
+    if (platformStrategy === "different" && platformFilter !== "all") {
+      fetchAnalytics(platformFilter)
+    }
+  }, [platformFilter])
 
   const formatNumber = (num: number): string => {
     if (num >= 1000000) {
@@ -100,7 +124,7 @@ export default function AnalyticsPage() {
         <Card>
           <CardContent className="py-12 text-center">
             <p className="text-destructive mb-4">{error}</p>
-            <Button onClick={fetchAnalytics}>Try Again</Button>
+            <Button onClick={() => fetchAnalytics()}>Try Again</Button>
           </CardContent>
         </Card>
       </div>
@@ -138,11 +162,54 @@ export default function AnalyticsPage() {
             )}
           </p>
         </div>
-        <Button variant="outline" onClick={fetchAnalytics}>
+        <Button variant="outline" onClick={() => fetchAnalytics(platformFilter !== "all" ? platformFilter : undefined)}>
           <RefreshCw className="mr-2 h-4 w-4" />
           Refresh
         </Button>
       </div>
+
+      {/* Platform Strategy Filter (only for "different" strategy) */}
+      {platformStrategy === "different" && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/30">
+          <div className="flex items-center gap-2 mb-3">
+            <Split className="h-4 w-4 text-blue-500" />
+            <span className="text-sm font-medium">Platform-Specific Analytics</span>
+            <Badge variant="secondary" className="text-xs">Active</Badge>
+          </div>
+          <p className="text-sm text-muted-foreground mb-4">
+            View analytics filtered by platform. Each platform has its own content stream.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant={platformFilter === "all" ? "default" : "outline"}
+              size="sm"
+              onClick={() => { setPlatformFilter("all"); fetchAnalytics(); }}
+              className="gap-1"
+            >
+              <Layers className="h-3 w-3" />
+              All Platforms
+            </Button>
+            <Button
+              variant={platformFilter === "linkedin" ? "default" : "outline"}
+              size="sm"
+              onClick={() => { setPlatformFilter("linkedin"); fetchAnalytics("linkedin"); }}
+              className="gap-1"
+            >
+              <Linkedin className="h-3 w-3" />
+              LinkedIn Only
+            </Button>
+            <Button
+              variant={platformFilter === "twitter" ? "default" : "outline"}
+              size="sm"
+              onClick={() => { setPlatformFilter("twitter"); fetchAnalytics("twitter"); }}
+              className="gap-1"
+            >
+              <Twitter className="h-3 w-3" />
+              X / Twitter Only
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Overview Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

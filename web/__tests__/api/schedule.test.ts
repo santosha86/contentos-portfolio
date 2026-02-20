@@ -2,10 +2,13 @@
  * API Integration tests for /api/schedule endpoint
  */
 
-import { MockNextResponse } from '../helpers/next-server-mock'
+import { MockNextRequest, MockNextResponse } from '../helpers/next-server-mock'
 
 // Mock next/server before importing route handlers
 jest.mock('next/server', () => ({
+  NextRequest: jest.fn().mockImplementation((url: string, init?: unknown) => {
+    return new MockNextRequest(url, init as { method?: string; body?: string })
+  }),
   NextResponse: {
     json: (data: unknown, init?: { status?: number }) => MockNextResponse.json(data, init),
   },
@@ -45,7 +48,8 @@ describe('API: /api/schedule', () => {
       ]
       mockSheetsClient.getSchedule.mockResolvedValue(mockSchedule)
 
-      const response = await GET()
+      const request = new MockNextRequest('http://localhost:3000/api/schedule', { method: 'GET' })
+      const response = await GET(request as unknown as Parameters<typeof GET>[0])
       const data = await response.json()
 
       expect(response.status).toBe(200)
@@ -66,7 +70,8 @@ describe('API: /api/schedule', () => {
       ]
       mockSheetsClient.getSchedule.mockResolvedValue(fullWeekSchedule)
 
-      const response = await GET()
+      const request = new MockNextRequest('http://localhost:3000/api/schedule', { method: 'GET' })
+      const response = await GET(request as unknown as Parameters<typeof GET>[0])
       const data = await response.json()
 
       expect(response.status).toBe(200)
@@ -78,7 +83,8 @@ describe('API: /api/schedule', () => {
     it('should return empty array when no schedule configured', async () => {
       mockSheetsClient.getSchedule.mockResolvedValue([])
 
-      const response = await GET()
+      const request = new MockNextRequest('http://localhost:3000/api/schedule', { method: 'GET' })
+      const response = await GET(request as unknown as Parameters<typeof GET>[0])
       const data = await response.json()
 
       expect(response.status).toBe(200)
@@ -88,7 +94,8 @@ describe('API: /api/schedule', () => {
     it('should return 500 on error', async () => {
       mockSheetsClient.getSchedule.mockRejectedValue(new Error('Database error'))
 
-      const response = await GET()
+      const request = new MockNextRequest('http://localhost:3000/api/schedule', { method: 'GET' })
+      const response = await GET(request as unknown as Parameters<typeof GET>[0])
       const data = await response.json()
 
       expect(response.status).toBe(500)

@@ -18,11 +18,17 @@ import {
   Check,
   Send,
   PenLine,
+  Layers,
+  Split,
+  Linkedin,
+  Twitter,
 } from "lucide-react"
 import { ContentItem, Pillar } from "@/lib/sheets"
 
 type FilterMode = "selected" | "draft" | "ready" | "scheduled" | "published" | "archived"
 type ChannelFilter = "all" | "linkedin" | "twitter" | "both" | "none"
+type PlatformStrategy = "same" | "different"
+type PlatformFilter = "all" | "linkedin" | "twitter"
 
 const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
@@ -48,6 +54,8 @@ export default function CalendarPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [generatingId, setGeneratingId] = useState<string | null>(null)
   const [editingItem, setEditingItem] = useState<ContentItem | null>(null)
+  const [platformStrategy, setPlatformStrategy] = useState<PlatformStrategy>("same")
+  const [platformFilter, setPlatformFilter] = useState<PlatformFilter>("all")
 
   const today = useMemo(() => {
     const d = new Date()
@@ -65,20 +73,49 @@ export default function CalendarPage() {
     fetchData()
   }, [])
 
+  // Refetch content when platform filter changes
+  useEffect(() => {
+    if (!loading && platformStrategy === "different") {
+      fetchContentByPlatform()
+    }
+  }, [platformFilter])
+
   async function fetchData() {
     try {
-      const [contentRes, pillarsRes] = await Promise.all([
+      const [contentRes, pillarsRes, userRes] = await Promise.all([
         fetch("/api/content"),
         fetch("/api/pillars"),
+        fetch("/api/auth/me"),
       ])
       const contentData = await contentRes.json()
       const pillarsData = await pillarsRes.json()
       setContent(contentData)
       setPillars(pillarsData)
+
+      // Load platform strategy from user
+      if (userRes.ok) {
+        const userData = await userRes.json()
+        if (userData.user?.platformStrategy) {
+          setPlatformStrategy(userData.user.platformStrategy as PlatformStrategy)
+        }
+      }
     } catch (error) {
       console.error("Error fetching data:", error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function fetchContentByPlatform() {
+    try {
+      const platformParam = platformFilter !== "all" ? `?platform=${platformFilter}` : ""
+      const contentRes = await fetch(`/api/content${platformParam}`)
+      if (contentRes.ok) {
+        const contentData = await contentRes.json()
+        setContent(contentData)
+      }
+    } catch (error) {
+      console.error("Error fetching content by platform:", error)
     }
   }
 
@@ -350,6 +387,49 @@ export default function CalendarPage() {
           </Button>
         </div>
       </div>
+
+      {/* Platform Strategy Filter (only for "different" strategy) */}
+      {platformStrategy === "different" && (
+        <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/30">
+          <div className="flex items-center gap-2 mb-3">
+            <Split className="h-4 w-4 text-blue-500" />
+            <span className="text-sm font-medium">Platform-Specific Content</span>
+            <Badge variant="secondary" className="text-xs">Active</Badge>
+          </div>
+          <p className="text-sm text-muted-foreground mb-4">
+            Filter calendar by target platform. Each platform has its own content stream.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant={platformFilter === "all" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setPlatformFilter("all")}
+              className="gap-1"
+            >
+              <Layers className="h-3 w-3" />
+              All Platforms
+            </Button>
+            <Button
+              variant={platformFilter === "linkedin" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setPlatformFilter("linkedin")}
+              className="gap-1"
+            >
+              <Linkedin className="h-3 w-3" />
+              LinkedIn
+            </Button>
+            <Button
+              variant={platformFilter === "twitter" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setPlatformFilter("twitter")}
+              className="gap-1"
+            >
+              <Twitter className="h-3 w-3" />
+              X / Twitter
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Channel Filter */}
       <div className="mb-4 flex items-center gap-2">

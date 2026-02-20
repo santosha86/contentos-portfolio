@@ -32,7 +32,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: true, skipped: true })
     }
 
-    const { persona } = body
+    const { persona, platformStrategy } = body
 
     // Validate persona
     const validPersonas = PERSONAS.map((p) => p.id)
@@ -43,11 +43,26 @@ export async function PUT(request: NextRequest) {
       )
     }
 
-    // Update user with persona and next step
-    await supabaseDb.updateUser(session.userId, {
+    // Validate platform strategy if provided
+    if (platformStrategy && !["same", "different"].includes(platformStrategy)) {
+      return NextResponse.json(
+        { error: "Invalid platform strategy. Must be 'same' or 'different'" },
+        { status: 400 }
+      )
+    }
+
+    // Update user with persona, platform strategy, and next step
+    const updateData: Record<string, unknown> = {
       persona: persona,
       onboardingStep: "themes",
-    })
+    }
+
+    // Save platform strategy if provided
+    if (platformStrategy) {
+      await supabaseDb.updateUserPlatformStrategy(session.userId, platformStrategy)
+    }
+
+    await supabaseDb.updateUser(session.userId, updateData)
 
     return NextResponse.json({ success: true })
   } catch (error) {

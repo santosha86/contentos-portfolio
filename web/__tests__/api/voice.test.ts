@@ -49,7 +49,8 @@ describe('API: /api/voice', () => {
       }
       mockSheetsClient.getVoice.mockResolvedValue(mockVoice)
 
-      const response = await GET()
+      const request = new MockNextRequest('http://localhost:3000/api/voice', { method: 'GET' })
+      const response = await GET(request as unknown as Parameters<typeof GET>[0])
       const data = await response.json()
 
       expect(response.status).toBe(200)
@@ -61,7 +62,8 @@ describe('API: /api/voice', () => {
     it('should return empty object when no voice settings', async () => {
       mockSheetsClient.getVoice.mockResolvedValue({})
 
-      const response = await GET()
+      const request = new MockNextRequest('http://localhost:3000/api/voice', { method: 'GET' })
+      const response = await GET(request as unknown as Parameters<typeof GET>[0])
       const data = await response.json()
 
       expect(response.status).toBe(200)
@@ -71,7 +73,8 @@ describe('API: /api/voice', () => {
     it('should return 500 on error', async () => {
       mockSheetsClient.getVoice.mockRejectedValue(new Error('Database error'))
 
-      const response = await GET()
+      const request = new MockNextRequest('http://localhost:3000/api/voice', { method: 'GET' })
+      const response = await GET(request as unknown as Parameters<typeof GET>[0])
       const data = await response.json()
 
       expect(response.status).toBe(500)

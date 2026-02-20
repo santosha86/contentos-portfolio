@@ -1221,10 +1221,12 @@ class SheetsClient {
       twitterHandle: row[10] || null,
       websiteUrl: row[11] || null,
       goals: row[12] || null,
-      platformPrimary: row[13] || "linkedin",
-      platformSecondary: row[14] || null,
-      createdAt: row[15] || "",
-      updatedAt: row[16] || "",
+      detailedObjective: row[13] || null,
+      cvResumeUrl: row[14] || null,
+      platformPrimary: row[15] || "linkedin",
+      platformSecondary: row[16] || null,
+      createdAt: row[17] || "",
+      updatedAt: row[18] || "",
     }
   }
 
@@ -1243,6 +1245,8 @@ class SheetsClient {
       profile.twitterHandle || "",
       profile.websiteUrl || "",
       profile.goals || "",
+      profile.detailedObjective || "",
+      profile.cvResumeUrl || "",
       profile.platformPrimary,
       profile.platformSecondary || "",
       profile.createdAt,

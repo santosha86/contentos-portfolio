@@ -52,6 +52,9 @@ export async function GET(request: NextRequest) {
     // Get user profile
     const profile = await supabaseDb.getUserProfile(user.userId)
 
+    // Get platform strategy
+    const platformStrategy = await supabaseDb.getUserPlatformStrategy(user.userId)
+
     // Return user data (excluding sensitive fields)
     return NextResponse.json({
       user: {
@@ -64,6 +67,7 @@ export async function GET(request: NextRequest) {
         emailVerified: user.emailVerified,
         createdAt: user.createdAt,
         lastLoginAt: user.lastLoginAt,
+        platformStrategy: platformStrategy,
       },
       profile: profile ? {
         profession: profile.profession,

@@ -13,9 +13,14 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { StepNavigation } from "@/components/onboarding/step-navigation"
 import { PERSONAS, type PersonaType } from "@/lib/onboarding"
 import { cn } from "@/lib/utils"
-import { AlertCircle, Lightbulb, Hammer, Briefcase, Check, Sparkles, Bot, Star, Loader2 } from "lucide-react"
+import { AlertCircle, Lightbulb, Hammer, Briefcase, Check, Sparkles, Bot, Star, Loader2, Layers, Split } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Label } from "@/components/ui/label"
+
+// Platform strategy type
+type PlatformStrategy = "same" | "different"
 
 // Map icon names to components
 const IconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -110,6 +115,7 @@ export default function OnboardingPersonaPage() {
   const [recommendedPersona, setRecommendedPersona] = useState<PersonaType | null>(null)
   const [aiPersona, setAiPersona] = useState<AIPersonaResult | null>(null)
   const [profile, setProfile] = useState<ProfileData | null>(null)
+  const [platformStrategy, setPlatformStrategy] = useState<PlatformStrategy>("same")
 
   // Load existing persona selection and profile on mount
   useEffect(() => {
@@ -121,6 +127,10 @@ export default function OnboardingPersonaPage() {
           setProfile(userProfile)
           if (user?.persona) {
             setSelectedPersona(user.persona as PersonaType)
+          }
+          // Load platform strategy if set
+          if (user?.platformStrategy) {
+            setPlatformStrategy(user.platformStrategy as PlatformStrategy)
           }
           // Recommend persona based on profile (fallback)
           const recommended = recommendPersona(userProfile)
@@ -197,7 +207,10 @@ export default function OnboardingPersonaPage() {
       const res = await fetch("/api/onboarding/persona", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ persona: selectedPersona }),
+        body: JSON.stringify({
+          persona: selectedPersona,
+          platformStrategy: platformStrategy,
+        }),
       })
 
       if (!res.ok) {
@@ -347,6 +360,140 @@ export default function OnboardingPersonaPage() {
           )
         })}
       </div>
+
+      {/* Platform Strategy Selection */}
+      <Card className="mt-8">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Layers className="h-5 w-5" />
+            Content Strategy Mode
+          </CardTitle>
+          <CardDescription>
+            Choose how you want to manage content across LinkedIn and X/Twitter
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <RadioGroup
+            value={platformStrategy}
+            onValueChange={(value: string) => setPlatformStrategy(value as PlatformStrategy)}
+            className="grid gap-4 md:grid-cols-2"
+          >
+            {/* Same Strategy Option */}
+            <div className="relative">
+              <RadioGroupItem
+                value="same"
+                id="strategy-same"
+                className="peer sr-only"
+              />
+              <Label
+                htmlFor="strategy-same"
+                className={cn(
+                  "flex cursor-pointer flex-col gap-2 rounded-lg border-2 p-4 transition-all",
+                  "hover:border-primary/50",
+                  platformStrategy === "same"
+                    ? "border-primary bg-primary/5"
+                    : "border-muted"
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={cn(
+                        "flex h-8 w-8 items-center justify-center rounded-lg",
+                        platformStrategy === "same"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted"
+                      )}
+                    >
+                      <Layers className="h-4 w-4" />
+                    </div>
+                    <span className="font-semibold">Same Strategy</span>
+                  </div>
+                  {platformStrategy === "same" && (
+                    <Check className="h-5 w-5 text-primary" />
+                  )}
+                </div>
+                <Badge variant="secondary" className="w-fit">Recommended</Badge>
+                <p className="text-sm text-muted-foreground">
+                  One unified content plan for both platforms. Your content is automatically adapted
+                  for each platform&apos;s format and style. Simpler to manage.
+                </p>
+                <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                  <li className="flex items-center gap-1">
+                    <Check className="h-3 w-3 text-green-500" />
+                    One set of content pillars
+                  </li>
+                  <li className="flex items-center gap-1">
+                    <Check className="h-3 w-3 text-green-500" />
+                    Single posting schedule
+                  </li>
+                  <li className="flex items-center gap-1">
+                    <Check className="h-3 w-3 text-green-500" />
+                    Content adapted per platform
+                  </li>
+                </ul>
+              </Label>
+            </div>
+
+            {/* Different Strategy Option */}
+            <div className="relative">
+              <RadioGroupItem
+                value="different"
+                id="strategy-different"
+                className="peer sr-only"
+              />
+              <Label
+                htmlFor="strategy-different"
+                className={cn(
+                  "flex cursor-pointer flex-col gap-2 rounded-lg border-2 p-4 transition-all",
+                  "hover:border-primary/50",
+                  platformStrategy === "different"
+                    ? "border-primary bg-primary/5"
+                    : "border-muted"
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={cn(
+                        "flex h-8 w-8 items-center justify-center rounded-lg",
+                        platformStrategy === "different"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted"
+                      )}
+                    >
+                      <Split className="h-4 w-4" />
+                    </div>
+                    <span className="font-semibold">Different Strategy</span>
+                  </div>
+                  {platformStrategy === "different" && (
+                    <Check className="h-5 w-5 text-primary" />
+                  )}
+                </div>
+                <Badge variant="outline" className="w-fit">Power Users</Badge>
+                <p className="text-sm text-muted-foreground">
+                  Separate content streams for each platform. Customize pillars, posting frequency,
+                  and voice tone per platform. Maximum control.
+                </p>
+                <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                  <li className="flex items-center gap-1">
+                    <Check className="h-3 w-3 text-blue-500" />
+                    Customize pillars per platform
+                  </li>
+                  <li className="flex items-center gap-1">
+                    <Check className="h-3 w-3 text-blue-500" />
+                    Different posting cadence
+                  </li>
+                  <li className="flex items-center gap-1">
+                    <Check className="h-3 w-3 text-blue-500" />
+                    Separate content calendars
+                  </li>
+                </ul>
+              </Label>
+            </div>
+          </RadioGroup>
+        </CardContent>
+      </Card>
 
       <div className="mt-8">
         <StepNavigation

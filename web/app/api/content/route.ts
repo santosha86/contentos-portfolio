@@ -14,16 +14,32 @@ export async function GET(request: NextRequest) {
 
     const searchParams = request.nextUrl.searchParams
     const status = searchParams.get("status")
+    const platformParam = searchParams.get("platform")
+
+    // Validate platform parameter
+    const validPlatforms = ["linkedin", "twitter", "all"]
+    const platform = platformParam && validPlatforms.includes(platformParam)
+      ? platformParam as "linkedin" | "twitter" | "all"
+      : "all"
 
     if (status) {
-      const content = await supabaseDb.getContentByStatus(
+      // For status filtering, get all then filter by platform if needed
+      let content = await supabaseDb.getContentByStatus(
         status as "idea" | "selected" | "draft" | "ready" | "scheduled" | "published",
         session.user.userId
       )
+      // Filter by platform if specified
+      if (platform !== "all") {
+        content = content.filter((c: any) => c.platform === platform)
+      }
       return NextResponse.json(content)
     }
 
-    const content = await supabaseDb.getContentCalendar(session.user.userId)
+    // Use platform-aware query
+    const content = platform === "all"
+      ? await supabaseDb.getContentCalendar(session.user.userId)
+      : await supabaseDb.getContentCalendarByPlatform(session.user.userId, platform)
+
     return NextResponse.json(content)
   } catch (error) {
     console.error("Error fetching content:", error)
