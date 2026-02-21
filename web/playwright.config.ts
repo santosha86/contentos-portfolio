@@ -73,6 +73,7 @@ export default defineConfig({
         /workflow\.spec\.ts/,
         /calendar\.spec\.ts/,
         /topics\.spec\.ts/,
+        /platform-strategy\.spec\.ts/,
       ],
     },
     // Unauthenticated tests - login, register, onboarding flow

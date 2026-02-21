@@ -324,7 +324,7 @@ export default function PillarsPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {pillars.map((pillar) => {
+          {pillars.map((pillar, index) => {
             const pillarSchedule = getScheduleForPillar(pillar.id)
             return (
               <Card key={pillar.id}>
@@ -332,7 +332,7 @@ export default function PillarsPage() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 font-mono font-bold text-primary">
-                        {pillar.id}
+                        {index + 1}
                       </div>
                       <div>
                         <CardTitle>{pillar.name}</CardTitle>
@@ -418,7 +418,7 @@ export default function PillarsPage() {
                     <Badge variant="outline">OFF</Badge>
                   ) : (
                     <div>
-                      <Badge>{pillar?.id || daySchedule?.pillarId}</Badge>
+                      <Badge>{pillar?.name || "Theme"}</Badge>
                       {daySchedule?.angleId && (
                         <p className="mt-1 text-xs text-muted-foreground">{daySchedule.angleId}</p>
                       )}
