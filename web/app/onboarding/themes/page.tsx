@@ -45,7 +45,10 @@ interface ProfileData {
   profession?: string
   industry?: string
   goals?: string
+  detailedObjective?: string
   experienceYears?: number
+  bio?: string
+  targetAudience?: string
 }
 
 export default function OnboardingThemesPage() {
@@ -88,8 +91,15 @@ export default function OnboardingThemesPage() {
 
   // Generate AI pillars
   const generateAIPillars = async () => {
-    if (!profile?.profession || !profile?.industry || !persona) {
-      setError("Profile or persona data is missing. Please complete previous steps.")
+    if (!persona) {
+      setError("Please select a persona first to generate pillars.")
+      return
+    }
+
+    // Use goals or detailed objective as fallback for missing profile data
+    const hasProfileData = profile?.goals || profile?.detailedObjective || profile?.profession
+    if (!hasProfileData) {
+      setError("Please fill in your goals on the profile page first.")
       return
     }
 
@@ -102,10 +112,12 @@ export default function OnboardingThemesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           profile: {
-            profession: profile.profession,
-            industry: profile.industry,
-            experience: profile.experienceYears,
-            goals: profile.goals || "Build personal brand",
+            profession: profile?.profession || "Professional",
+            industry: profile?.industry || "Technology",
+            experience: profile?.experienceYears || 5,
+            goals: profile?.goals || profile?.detailedObjective || "Build personal brand and grow network",
+            bio: profile?.bio,
+            targetAudience: profile?.targetAudience,
           },
           persona: {
             type: persona,
@@ -269,7 +281,7 @@ export default function OnboardingThemesPage() {
           </div>
           <Button
             onClick={generateAIPillars}
-            disabled={aiGenerating || !profile?.profession || !persona}
+            disabled={aiGenerating || !persona}
             variant={aiPillars.length > 0 ? "outline" : "default"}
             size="sm"
           >

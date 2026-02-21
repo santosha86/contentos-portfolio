@@ -81,6 +81,7 @@ export async function GET(request: NextRequest) {
         twitterHandle: profile.twitterHandle,
         websiteUrl: profile.websiteUrl,
         goals: profile.goals,
+        detailedObjective: profile.detailedObjective,
         platformPrimary: profile.platformPrimary,
         platformSecondary: profile.platformSecondary,
       } : null,

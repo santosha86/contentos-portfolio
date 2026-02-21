@@ -29,12 +29,20 @@ export async function POST(request: NextRequest) {
       persona: PersonaResult
     }
 
-    // Validate required fields
-    if (!profile?.profession || !profile?.industry || !profile?.goals) {
+    // Validate required fields - at minimum we need goals or some context
+    if (!profile?.goals && !profile?.profession) {
       return NextResponse.json(
-        { error: "Missing required profile fields: profession, industry, goals" },
+        { error: "Please provide your goals or profession to generate pillars" },
         { status: 400 }
       )
+    }
+
+    // Apply defaults for optional fields
+    const normalizedProfile = {
+      ...profile,
+      profession: profile.profession || "Professional",
+      industry: profile.industry || "Technology",
+      goals: profile.goals || "Build personal brand and grow network",
     }
 
     if (!persona?.type || persona?.confidence === undefined) {
@@ -45,7 +53,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Create initial state with persona
-    const state = createInitialState(user.userId, profile)
+    const state = createInitialState(user.userId, normalizedProfile)
     state.persona = persona
     state.currentStep = "detect_persona"
 
