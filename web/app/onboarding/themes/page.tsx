@@ -65,28 +65,56 @@ export default function OnboardingThemesPage() {
   const [isAddingCustom, setIsAddingCustom] = useState(false)
   const [newCustomTheme, setNewCustomTheme] = useState({ name: "", description: "" })
 
-  // Load user's persona and profile to show suggested themes
+  // Load user's persona, profile, and existing pillars
   useEffect(() => {
-    async function loadUser() {
+    async function loadData() {
       try {
-        const res = await fetch("/api/auth/me")
-        if (res.ok) {
-          const { user, profile: userProfile } = await res.json()
+        // Load user info and profile
+        const userRes = await fetch("/api/auth/me")
+        if (userRes.ok) {
+          const { user, profile: userProfile } = await userRes.json()
           setProfile(userProfile)
           if (user?.persona) {
             setPersona(user.persona as PersonaType)
-            // Pre-select suggested themes
-            const suggested = getSuggestedThemes(user.persona as PersonaType)
-            setSelectedThemes(suggested.slice(0, 3).map((t) => t.id))
+          }
+        }
+
+        // Load existing saved pillars
+        const pillarsRes = await fetch("/api/pillars")
+        if (pillarsRes.ok) {
+          const pillarsData = await pillarsRes.json()
+          if (pillarsData && pillarsData.length > 0) {
+            // User has saved pillars - select them
+            setSelectedThemes(pillarsData.map((p: { id: string }) => p.id))
+            // Check if any are AI-generated (have UUID format)
+            const aiPillars = pillarsData.filter((p: { id: string; name: string; description: string }) =>
+              p.id.includes("-") && p.id.length > 10
+            ).map((p: { id: string; name: string; description: string }) => ({
+              ...p,
+              aiGenerated: true as const,
+            }))
+            if (aiPillars.length > 0) {
+              setAiPillars(aiPillars)
+            }
+          } else {
+            // No saved pillars - pre-select suggested themes based on persona
+            const userRes2 = await fetch("/api/auth/me")
+            if (userRes2.ok) {
+              const { user } = await userRes2.json()
+              if (user?.persona) {
+                const suggested = getSuggestedThemes(user.persona as PersonaType)
+                setSelectedThemes(suggested.slice(0, 3).map((t) => t.id))
+              }
+            }
           }
         }
       } catch (err) {
-        console.error("Failed to load user:", err)
+        console.error("Failed to load data:", err)
       } finally {
         setInitialLoading(false)
       }
     }
-    loadUser()
+    loadData()
   }, [])
 
   // Generate AI pillars

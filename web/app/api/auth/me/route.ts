@@ -82,6 +82,7 @@ export async function GET(request: NextRequest) {
         websiteUrl: profile.websiteUrl,
         goals: profile.goals,
         detailedObjective: profile.detailedObjective,
+        cvResumeUrl: profile.cvResumeUrl,
         platformPrimary: profile.platformPrimary,
         platformSecondary: profile.platformSecondary,
       } : null,

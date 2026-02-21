@@ -36,10 +36,11 @@ export default function OnboardingContextPage() {
   const [selectedThemes, setSelectedThemes] = useState<ThemeTemplate[]>([])
   const [themeAnswers, setThemeAnswers] = useState<ThemeAnswers>({})
 
-  // Load user's persona and selected themes
+  // Load user's persona, selected themes, and existing context
   useEffect(() => {
-    async function loadUser() {
+    async function loadData() {
       try {
+        // Load user info
         const res = await fetch("/api/auth/me")
         if (res.ok) {
           const { user, profile } = await res.json()
@@ -73,6 +74,29 @@ export default function OnboardingContextPage() {
           }
         }
 
+        // Load existing context blob (includes theme context)
+        const contextRes = await fetch("/api/context")
+        if (contextRes.ok) {
+          const { context } = await contextRes.json()
+          if (context?.themes) {
+            // Load saved theme context answers
+            const savedThemeAnswers: ThemeAnswers = {}
+            for (const theme of context.themes) {
+              if (theme.context && theme.context.length > 0) {
+                savedThemeAnswers[theme.id] = {}
+                theme.context.forEach((qa: { question: string; answer: string }, idx: number) => {
+                  if (qa.answer) {
+                    savedThemeAnswers[theme.id][idx] = qa.answer
+                  }
+                })
+              }
+            }
+            if (Object.keys(savedThemeAnswers).length > 0) {
+              setThemeAnswers(savedThemeAnswers)
+            }
+          }
+        }
+
         // Load user's selected pillars/themes
         const pillarsRes = await fetch("/api/pillars")
         if (pillarsRes.ok) {
@@ -89,12 +113,12 @@ export default function OnboardingContextPage() {
           setSelectedThemes(themes)
         }
       } catch (err) {
-        console.error("Failed to load user:", err)
+        console.error("Failed to load data:", err)
       } finally {
         setInitialLoading(false)
       }
     }
-    loadUser()
+    loadData()
   }, [])
 
   const questions = persona ? getContextQuestions(persona) : []
