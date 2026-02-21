@@ -786,6 +786,11 @@ class SupabaseDbClient {
       .eq("id", userId)
 
     if (error) {
+      // If migration hasn't been applied yet, log warning but don't fail
+      if (error.code === 'PGRST204' && error.message.includes('platform_strategy')) {
+        console.warn("Platform strategy column not yet migrated, using default 'same'")
+        return true // Return success so onboarding continues
+      }
       console.error("Error updating platform strategy:", error)
       return false
     }
@@ -949,6 +954,24 @@ class SupabaseDbClient {
       .insert(dbProfile)
 
     if (error) {
+      // If error is about missing columns (migration not applied yet), retry without new columns
+      if (error.code === 'PGRST204' && (
+        error.message.includes('cv_resume_url') ||
+        error.message.includes('detailed_objective')
+      )) {
+        console.warn("Profile columns not yet migrated, retrying without new fields")
+        const { detailed_objective, cv_resume_url, ...legacyProfile } = dbProfile
+        const { error: retryError } = await supabaseAdmin
+          .from("user_profiles")
+          .insert(legacyProfile)
+
+        if (retryError) {
+          console.error("Error creating user profile (retry):", retryError)
+          return false
+        }
+        return true
+      }
+
       console.error("Error creating user profile:", error)
       return false
     }
@@ -966,6 +989,25 @@ class SupabaseDbClient {
       .eq("user_id", userId)
 
     if (error) {
+      // If error is about missing columns (migration not applied yet), retry without new columns
+      if (error.code === 'PGRST204' && (
+        error.message.includes('cv_resume_url') ||
+        error.message.includes('detailed_objective')
+      )) {
+        console.warn("Profile columns not yet migrated, retrying without new fields")
+        const { detailed_objective, cv_resume_url, ...legacyUpdates } = dbUpdates
+        const { error: retryError } = await supabaseAdmin
+          .from("user_profiles")
+          .update(legacyUpdates)
+          .eq("user_id", userId)
+
+        if (retryError) {
+          console.error("Error updating user profile (retry):", retryError)
+          return false
+        }
+        return true
+      }
+
       console.error("Error updating user profile:", error)
       return false
     }

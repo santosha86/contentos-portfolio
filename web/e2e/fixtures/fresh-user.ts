@@ -69,6 +69,19 @@ export const test = base.extend<{
       await page.fill("#profession", "Software Engineer")
       await page.fill("#industry", "Technology")
 
+      // Fill mandatory goals and detailedObjective fields
+      const goalsField = page.locator("#goals")
+      if ((await goalsField.count()) > 0) {
+        await goalsField.fill("Build thought leadership and grow professional network")
+      }
+      const detailedObjectiveField = page.locator("#detailedObjective")
+      if ((await detailedObjectiveField.count()) > 0) {
+        await detailedObjectiveField.fill(
+          "I want to establish myself as a thought leader in software engineering. " +
+          "My goal is to share insights about best practices, architecture patterns, and emerging technologies."
+        )
+      }
+
       const continueBtn = page.getByRole("button", { name: /continue|next/i })
       await continueBtn.click()
       await page.waitForURL(/persona/, { timeout: 15000 })

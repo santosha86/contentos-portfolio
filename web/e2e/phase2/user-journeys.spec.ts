@@ -77,6 +77,9 @@ test.describe("New User Complete Journey", () => {
     // Use page.fill() directly like global-setup.spec.ts
     await page.fill('#profession', "Software Engineer")
     await page.fill('#industry', "Technology")
+    // Fill mandatory goals and detailedObjective fields
+    await page.fill('#goals', "Build thought leadership and grow professional network")
+    await page.fill('#detailedObjective', "I want to establish myself as a thought leader in software engineering.")
     await page.waitForTimeout(500)
 
     // Wait for Continue button to be enabled
@@ -193,12 +196,15 @@ test.describe("Returning User Resume Journey", () => {
     await expect(page).toHaveURL("/onboarding/profile", { timeout: 10000 })
     await page.fill('#profession', "Product Manager")
     await page.fill('#industry', "SaaS")
+    // Fill mandatory goals and detailedObjective fields
+    await page.fill('#goals', "Build thought leadership in SaaS product management")
+    await page.fill('#detailedObjective', "I want to share insights about product management best practices.")
     await page.click('button:has-text("Continue")')
     await delay(3000)
 
     // Step 3: Complete persona step
     await expect(page).toHaveURL("/onboarding/persona", { timeout: 10000 })
-    await page.click(':text("Builder")')
+    await page.getByRole('heading', { name: 'Builder', exact: true }).click()
     await page.click('button:has-text("Continue")')
     await delay(3000)
 
@@ -335,6 +341,9 @@ test.describe("Error Recovery Journeys", () => {
     await expect(page).toHaveURL("/onboarding/profile", { timeout: 10000 })
     await page.fill('#profession', "Designer")
     await page.fill('#industry', "Creative")
+    // Fill mandatory goals and detailedObjective fields
+    await page.fill('#goals', "Build a creative portfolio and personal brand")
+    await page.fill('#detailedObjective', "I want to showcase my design work and grow my network.")
     await page.click('button:has-text("Continue")')
     await delay(3000)
 

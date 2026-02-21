@@ -57,10 +57,10 @@ test.describe('Onboarding Flow - Authenticated', () => {
     })
 
     test('should show 4 persona options', async ({ freshUserPage }) => {
-      await expect(freshUserPage.locator('text=Thought Leader')).toBeVisible()
-      await expect(freshUserPage.locator('text=Builder')).toBeVisible()
-      await expect(freshUserPage.locator('text=Career Professional')).toBeVisible()
-      await expect(freshUserPage.locator('text=Personal Brand Builder')).toBeVisible()
+      await expect(freshUserPage.getByRole('heading', { name: 'Thought Leader' })).toBeVisible()
+      await expect(freshUserPage.getByRole('heading', { name: 'Builder', exact: true })).toBeVisible()
+      await expect(freshUserPage.getByRole('heading', { name: 'Career Professional' })).toBeVisible()
+      await expect(freshUserPage.getByRole('heading', { name: 'Personal Brand Builder' })).toBeVisible()
     })
 
     test('should have AI analysis button', async ({ freshUserPage }) => {
@@ -77,7 +77,7 @@ test.describe('Onboarding Flow - Authenticated', () => {
     })
 
     test('should enable continue after persona selection', async ({ freshUserPage }) => {
-      await freshUserPage.locator('text=Builder').click()
+      await freshUserPage.getByRole('heading', { name: 'Builder', exact: true }).click()
       await freshUserPage.waitForTimeout(300)
       const continueButton = freshUserPage.getByRole('button', { name: /continue|next/i })
       await expect(continueButton).toBeEnabled()
@@ -93,7 +93,7 @@ test.describe('Onboarding Flow - Authenticated', () => {
   test.describe('Themes Page (Step 3)', () => {
     test('should display theme selection after persona', async ({ freshUserPage }) => {
       // Select persona and navigate to themes
-      await freshUserPage.locator('text=Builder').click()
+      await freshUserPage.getByRole('heading', { name: 'Builder', exact: true }).click()
       await freshUserPage.waitForTimeout(300)
       await freshUserPage.getByRole('button', { name: /continue|next/i }).click()
       await freshUserPage.waitForURL(/themes/, { timeout: 15000 })
@@ -102,7 +102,7 @@ test.describe('Onboarding Flow - Authenticated', () => {
     })
 
     test('should show theme options and selection counter', async ({ freshUserPage }) => {
-      await freshUserPage.locator('text=Builder').click()
+      await freshUserPage.getByRole('heading', { name: 'Builder', exact: true }).click()
       await freshUserPage.waitForTimeout(300)
       await freshUserPage.getByRole('button', { name: /continue|next/i }).click()
       await freshUserPage.waitForURL(/themes/, { timeout: 15000 })
@@ -111,7 +111,7 @@ test.describe('Onboarding Flow - Authenticated', () => {
     })
 
     test('should have AI Generate Pillars button', async ({ freshUserPage }) => {
-      await freshUserPage.locator('text=Builder').click()
+      await freshUserPage.getByRole('heading', { name: 'Builder', exact: true }).click()
       await freshUserPage.waitForTimeout(300)
       await freshUserPage.getByRole('button', { name: /continue|next/i }).click()
       await freshUserPage.waitForURL(/themes/, { timeout: 15000 })
@@ -121,7 +121,7 @@ test.describe('Onboarding Flow - Authenticated', () => {
     })
 
     test('should have Add Custom Theme card', async ({ freshUserPage }) => {
-      await freshUserPage.locator('text=Builder').click()
+      await freshUserPage.getByRole('heading', { name: 'Builder', exact: true }).click()
       await freshUserPage.waitForTimeout(300)
       await freshUserPage.getByRole('button', { name: /continue|next/i }).click()
       await freshUserPage.waitForURL(/themes/, { timeout: 15000 })
@@ -133,7 +133,7 @@ test.describe('Onboarding Flow - Authenticated', () => {
   test.describe('Context Page (Step 4)', () => {
     test('should display context questions', async ({ freshUserPage }) => {
       // Navigate: persona -> themes -> context
-      await freshUserPage.locator('text=Builder').click()
+      await freshUserPage.getByRole('heading', { name: 'Builder', exact: true }).click()
       await freshUserPage.waitForTimeout(300)
       await freshUserPage.getByRole('button', { name: /continue|next/i }).click()
       await freshUserPage.waitForURL(/themes/, { timeout: 15000 })
@@ -145,14 +145,20 @@ test.describe('Onboarding Flow - Authenticated', () => {
     })
 
     test('should have text areas for answers', async ({ freshUserPage }) => {
-      await freshUserPage.locator('text=Builder').click()
+      await freshUserPage.getByRole('heading', { name: 'Builder', exact: true }).click()
       await freshUserPage.waitForTimeout(300)
       await freshUserPage.getByRole('button', { name: /continue|next/i }).click()
       await freshUserPage.waitForURL(/themes/, { timeout: 15000 })
       await freshUserPage.waitForLoadState('networkidle')
-      await freshUserPage.getByRole('button', { name: /continue|next/i }).click()
+      // Wait for Continue button to be enabled
+      const themesNext = freshUserPage.getByRole('button', { name: /continue|next/i })
+      await themesNext.waitFor({ state: 'attached', timeout: 10000 })
+      await themesNext.click()
       await freshUserPage.waitForURL(/context/, { timeout: 15000 })
+      await freshUserPage.waitForLoadState('networkidle')
 
+      // Wait for textarea to appear
+      await freshUserPage.waitForSelector('textarea', { timeout: 10000 })
       const textareas = freshUserPage.locator('textarea')
       const count = await textareas.count()
       expect(count).toBeGreaterThan(0)
@@ -212,11 +218,11 @@ test.describe('Onboarding Flow - Mobile', () => {
 
   test('persona page should be mobile responsive', async ({ freshUserPage }) => {
     await expect(freshUserPage.locator('text=Thought Leader')).toBeVisible()
-    await expect(freshUserPage.locator('text=Builder')).toBeVisible()
+    await expect(freshUserPage.getByRole('heading', { name: 'Builder', exact: true })).toBeVisible()
   })
 
   test('themes page should be mobile responsive', async ({ freshUserPage }) => {
-    await freshUserPage.locator('text=Builder').click()
+    await freshUserPage.getByRole('heading', { name: 'Builder', exact: true }).click()
     await freshUserPage.waitForTimeout(300)
     await freshUserPage.getByRole('button', { name: /continue|next/i }).click()
     await freshUserPage.waitForURL(/themes/, { timeout: 15000 })

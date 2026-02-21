@@ -79,6 +79,10 @@ setup('create authenticated user with completed onboarding', async ({ page }) =>
     await page.fill('#profession', 'Software Engineer')
     await page.fill('#industry', 'Technology')
 
+    // Fill new mandatory fields (goals and detailedObjective)
+    await page.fill('#goals', 'Build thought leadership and grow professional network')
+    await page.fill('#detailedObjective', 'I want to establish myself as a thought leader in software engineering. My goal is to share insights about best practices, architecture patterns, and emerging technologies. I aim to help other developers grow their skills while building my personal brand.')
+
     // Click continue/next button
     const continueBtn = page.getByRole('button', { name: /continue|next/i })
     await continueBtn.click()

@@ -421,17 +421,18 @@ describe("Strategy Agent", () => {
 
       const result = await strategyAgent(state)
 
+      // Pillars are ALWAYS shared across platforms (no platform field)
+      // Platform strategy affects schedule/voice, not pillars
       expect(result.pillars).toBeDefined()
+      expect(result.pillars?.length).toBeGreaterThan(0)
 
-      // Check that pillars have specific platforms
-      const linkedinPillars = result.pillars?.filter(p => p.platform === "linkedin")
-      const twitterPillars = result.pillars?.filter(p => p.platform === "twitter")
-
-      expect(linkedinPillars?.length).toBeGreaterThan(0)
-      expect(twitterPillars?.length).toBeGreaterThan(0)
+      // Pillars should NOT have a platform field
+      result.pillars?.forEach(pillar => {
+        expect(pillar).not.toHaveProperty("platform")
+      })
     })
 
-    it("should generate 'both' platform pillars for 'same' strategy", async () => {
+    it("should generate shared pillars regardless of platform strategy", async () => {
       const mockResponse = {
         content: [
           {
@@ -443,7 +444,6 @@ describe("Strategy Agent", () => {
                   description: "Works on both platforms",
                   exampleTopics: ["Topic 1", "Topic 2"],
                   hashtags: ["#content"],
-                  platform: "both",
                 },
               ],
               postingCadence: {
@@ -463,57 +463,56 @@ describe("Strategy Agent", () => {
         dataScientistProfile,
         dataScientistPersona
       )
-      // Set platform strategy to "same" (default)
-      state.platformStrategy = "same"
 
       const result = await strategyAgent(state)
 
       expect(result.pillars).toBeDefined()
-      expect(result.pillars?.[0].platform).toBe("both")
+      // Pillars no longer have platform field - they are always shared
+      expect(result.pillars?.[0]).not.toHaveProperty("platform")
     })
 
-    it("should use fallback pillars with 'both' platform for 'same' strategy", async () => {
+    it("should use fallback pillars without platform field", async () => {
       mockCreate.mockRejectedValue(new Error("API error"))
 
       const state = createStateWithPersona(
         dataScientistProfile,
         dataScientistPersona
       )
-      state.platformStrategy = "same"
 
       const result = await strategyAgent(state)
 
       expect(result.pillars).toBeDefined()
 
-      // All fallback pillars should have "both" platform
+      // All fallback pillars should NOT have platform field
       result.pillars?.forEach(pillar => {
-        expect(pillar.platform).toBe("both")
+        expect(pillar).not.toHaveProperty("platform")
       })
     })
 
-    it("should use fallback pillars with specific platforms for 'different' strategy", async () => {
+    it("should generate pillars with required fields only", async () => {
       mockCreate.mockRejectedValue(new Error("API error"))
 
       const state = createStateWithPersona(
         dataScientistProfile,
         dataScientistPersona
       )
-      state.platformStrategy = "different"
 
       const result = await strategyAgent(state)
 
       expect(result.pillars).toBeDefined()
 
-      // Fallback pillars should have alternating platforms
-      const linkedinPillars = result.pillars?.filter(p => p.platform === "linkedin")
-      const twitterPillars = result.pillars?.filter(p => p.platform === "twitter")
-
-      // Should have a mix of both platforms
-      expect(linkedinPillars?.length).toBeGreaterThan(0)
-      expect(twitterPillars?.length).toBeGreaterThan(0)
+      // Check pillars have correct structure (no platform)
+      result.pillars?.forEach(pillar => {
+        expect(pillar).toHaveProperty("id")
+        expect(pillar).toHaveProperty("name")
+        expect(pillar).toHaveProperty("description")
+        expect(pillar).toHaveProperty("exampleTopics")
+        expect(pillar).toHaveProperty("aiGenerated")
+        expect(pillar).not.toHaveProperty("platform")
+      })
     })
 
-    it("should default to 'same' strategy when platformStrategy is undefined", async () => {
+    it("should generate pillars without platform field regardless of strategy", async () => {
       const mockResponse = {
         content: [
           {
@@ -524,7 +523,6 @@ describe("Strategy Agent", () => {
                   name: "Default Pillar",
                   description: "Test pillar",
                   exampleTopics: ["Topic"],
-                  platform: "both",
                 },
               ],
             }),
@@ -539,12 +537,13 @@ describe("Strategy Agent", () => {
         dataScientistProfile,
         dataScientistPersona
       )
-      // Don't set platformStrategy - should default to "same"
 
       const result = await strategyAgent(state)
 
       expect(result.pillars).toBeDefined()
       expect(result.currentStep).toBe("generate_pillars")
+      // Pillars should not have platform field
+      expect(result.pillars?.[0]).not.toHaveProperty("platform")
     })
   })
 

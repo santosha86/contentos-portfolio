@@ -28,6 +28,7 @@ const PRIYA_USER = {
   profession: "Data Scientist",
   industry: "Technology / AI",
   goals: "Build personal brand as a thought leader in AI/ML space",
+  detailedObjective: "I want to establish myself as a thought leader in AI and Machine Learning. My goal is to share insights about data science best practices, ML model deployment, and emerging AI technologies. I aim to help other data scientists grow their skills while building my personal brand in the tech community.",
 }
 
 // Helper to save screenshot with descriptive name
@@ -94,10 +95,14 @@ test.describe("P4-PRIYA-13: Personal Brand Builder E2E", () => {
     await page.fill("#profession", PRIYA_USER.profession)
     await page.fill("#industry", PRIYA_USER.industry)
 
-    // Fill optional fields if they exist
+    // Fill mandatory goals and detailedObjective fields
     const goalsField = page.locator("#goals")
     if ((await goalsField.count()) > 0) {
       await goalsField.fill(PRIYA_USER.goals)
+    }
+    const detailedObjectiveField = page.locator("#detailedObjective")
+    if ((await detailedObjectiveField.count()) > 0) {
+      await detailedObjectiveField.fill(PRIYA_USER.detailedObjective)
     }
 
     await screenshot(page, "04-profile-filled")
