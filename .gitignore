@@ -41,3 +41,4 @@ workflows_v2/
 .pytest_cache/
 .coverage
 htmlcov/
+.vercel
