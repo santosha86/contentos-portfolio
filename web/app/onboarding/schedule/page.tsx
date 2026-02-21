@@ -22,23 +22,62 @@ import { Pillar } from "@/lib/sheets"
 type PlatformStrategy = "same" | "different"
 type PlatformFilter = "all" | "linkedin" | "twitter"
 
-const DAYS = [
+// Days of the week - can be reordered based on locale
+const ALL_DAYS = [
+  { id: "Sunday", short: "Sun", label: "Sunday" },
   { id: "Monday", short: "Mon", label: "Monday" },
   { id: "Tuesday", short: "Tue", label: "Tuesday" },
   { id: "Wednesday", short: "Wed", label: "Wednesday" },
   { id: "Thursday", short: "Thu", label: "Thursday" },
   { id: "Friday", short: "Fri", label: "Friday" },
   { id: "Saturday", short: "Sat", label: "Saturday" },
-  { id: "Sunday", short: "Sun", label: "Sunday" },
 ]
 
-const FREQUENCY_OPTIONS = [
-  { id: "daily", label: "Daily", description: "Post every day", days: DAYS.map(d => d.id) },
-  { id: "weekdays", label: "Weekdays", description: "Monday to Friday", days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] },
-  { id: "3x-week", label: "3x per week", description: "Monday, Wednesday, Friday", days: ["Monday", "Wednesday", "Friday"] },
-  { id: "2x-week", label: "2x per week", description: "Tuesday and Thursday", days: ["Tuesday", "Thursday"] },
-  { id: "custom", label: "Custom", description: "Choose your own days", days: [] },
-]
+// Detect if user is in Middle East region (Sun-Thu work week)
+function isMiddleEastLocale(): boolean {
+  if (typeof window === "undefined") return false
+  const locale = navigator.language || "en-US"
+  // Middle East locales: Arabic, Hebrew, Persian
+  const middleEastLocales = ["ar", "he", "fa", "ur"]
+  const langCode = locale.split("-")[0].toLowerCase()
+  return middleEastLocales.includes(langCode)
+}
+
+// Get days ordered by locale (Sunday first for Middle East, Monday first otherwise)
+function getDaysForLocale(isMELocale: boolean) {
+  if (isMELocale) {
+    return ALL_DAYS // Sunday first
+  }
+  // Monday first (standard Western)
+  return [...ALL_DAYS.slice(1), ALL_DAYS[0]]
+}
+
+// Get weekdays based on locale
+function getWeekdays(isMELocale: boolean) {
+  if (isMELocale) {
+    // Middle East: Sunday to Thursday
+    return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"]
+  }
+  // Western: Monday to Friday
+  return ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+}
+
+// Get frequency options based on locale
+function getFrequencyOptions(isMELocale: boolean, days: typeof ALL_DAYS) {
+  const weekdays = getWeekdays(isMELocale)
+  const weekdayDesc = isMELocale ? "Sunday to Thursday" : "Monday to Friday"
+  const option3x = isMELocale
+    ? { days: ["Sunday", "Tuesday", "Thursday"], desc: "Sunday, Tuesday, Thursday" }
+    : { days: ["Monday", "Wednesday", "Friday"], desc: "Monday, Wednesday, Friday" }
+
+  return [
+    { id: "daily", label: "Daily", description: "Post every day", days: days.map(d => d.id) },
+    { id: "weekdays", label: "Weekdays", description: weekdayDesc, days: weekdays },
+    { id: "3x-week", label: "3x per week", description: option3x.desc, days: option3x.days },
+    { id: "2x-week", label: "2x per week", description: "Tuesday and Thursday", days: ["Tuesday", "Thursday"] },
+    { id: "custom", label: "Custom", description: "Choose your own days", days: [] },
+  ]
+}
 
 interface DayAssignment {
   day: string
@@ -50,13 +89,33 @@ export default function OnboardingSchedulePage() {
   const [loading, setLoading] = useState(false)
   const [initialLoading, setInitialLoading] = useState(true)
   const [error, setError] = useState("")
-  const [selectedFrequency, setSelectedFrequency] = useState<string>("3x-week")
-  const [selectedDays, setSelectedDays] = useState<string[]>(["Monday", "Wednesday", "Friday"])
   const [pillars, setPillars] = useState<Pillar[]>([])
   const [dayAssignments, setDayAssignments] = useState<DayAssignment[]>([])
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [platformStrategy, setPlatformStrategy] = useState<PlatformStrategy>("same")
   const [platformFilter, setPlatformFilter] = useState<PlatformFilter>("all")
+
+  // Locale-aware settings
+  const [isMELocale, setIsMELocale] = useState(false)
+  const DAYS = getDaysForLocale(isMELocale)
+  const FREQUENCY_OPTIONS = getFrequencyOptions(isMELocale, DAYS)
+
+  // Set default days based on locale
+  const defaultDays = isMELocale
+    ? ["Sunday", "Tuesday", "Thursday"]
+    : ["Monday", "Wednesday", "Friday"]
+  const [selectedFrequency, setSelectedFrequency] = useState<string>("3x-week")
+  const [selectedDays, setSelectedDays] = useState<string[]>(defaultDays)
+
+  // Detect locale on mount
+  useEffect(() => {
+    const meLocale = isMiddleEastLocale()
+    setIsMELocale(meLocale)
+    // Update default days based on locale
+    if (meLocale) {
+      setSelectedDays(["Sunday", "Tuesday", "Thursday"])
+    }
+  }, [])
 
   // Load existing schedule, pillars, and platform strategy
   useEffect(() => {
@@ -274,26 +333,40 @@ export default function OnboardingSchedulePage() {
 
           {/* Frequency presets */}
           <div className="space-y-3">
-            <Label>Posting frequency</Label>
+            <div className="flex items-center justify-between">
+              <Label>Posting frequency</Label>
+              {selectedFrequency === "custom" && (
+                <Badge variant="outline" className="text-xs">
+                  Custom schedule
+                </Badge>
+              )}
+            </div>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {FREQUENCY_OPTIONS.filter(f => f.id !== "custom").map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => handleFrequencyChange(option.id)}
-                  className={cn(
-                    "flex flex-col items-start rounded-lg border p-3 text-left transition-colors",
-                    selectedFrequency === option.id
-                      ? "border-primary bg-primary/5"
-                      : "border-border hover:border-primary/50"
-                  )}
-                >
-                  <span className="font-medium">{option.label}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {option.description}
-                  </span>
-                </button>
-              ))}
+              {FREQUENCY_OPTIONS.filter(f => f.id !== "custom").map((option) => {
+                const isSelected = selectedFrequency === option.id
+                const isMatching = option.days.length === selectedDays.length &&
+                  option.days.every(d => selectedDays.includes(d))
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => handleFrequencyChange(option.id)}
+                    className={cn(
+                      "flex flex-col items-start rounded-lg border p-3 text-left transition-colors",
+                      isSelected && isMatching
+                        ? "border-primary bg-primary/5"
+                        : isMatching
+                          ? "border-primary/50 bg-primary/5"
+                          : "border-border hover:border-primary/50"
+                    )}
+                  >
+                    <span className="font-medium">{option.label}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {option.description}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
           </div>
 

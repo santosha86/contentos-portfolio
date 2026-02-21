@@ -1,23 +1,34 @@
 "use client"
 
-import { useRouter } from "next/navigation"
+import { useRouter, usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { ONBOARDING_STEPS, getStepNumber, type OnboardingStep } from "@/lib/onboarding"
 import { Check } from "lucide-react"
 
 interface ProgressIndicatorProps {
-  currentStep: string
+  currentStep: string // Server-side value (used as fallback for max completed step)
 }
 
-export function ProgressIndicator({ currentStep }: ProgressIndicatorProps) {
+export function ProgressIndicator({ currentStep: serverStep }: ProgressIndicatorProps) {
   const router = useRouter()
-  const currentNumber = getStepNumber(currentStep as OnboardingStep)
+  const pathname = usePathname()
+
+  // Derive current step from URL pathname (e.g., "/onboarding/persona" -> "persona")
+  const pathStep = pathname?.split("/").pop() || ""
+
+  // Use URL-based step for display, fallback to server step
+  const displayStep = ONBOARDING_STEPS.some(s => s.id === pathStep) ? pathStep : serverStep
+  const currentNumber = getStepNumber(displayStep as OnboardingStep)
+
+  // Max completed step from server (for determining which steps are clickable)
+  const serverStepNumber = getStepNumber(serverStep as OnboardingStep)
   // Don't show 'complete' in progress bar (show 6 steps, not 7)
   const visibleSteps = ONBOARDING_STEPS.filter((s) => s.id !== "complete")
 
   const handleStepClick = (stepId: string, stepNumber: number) => {
     // Allow navigation to completed steps or current step
-    if (stepNumber <= currentNumber) {
+    // Use serverStepNumber to determine max accessible step
+    if (stepNumber <= serverStepNumber) {
       router.push(`/onboarding/${stepId}`)
     }
   }
@@ -28,9 +39,12 @@ export function ProgressIndicator({ currentStep }: ProgressIndicatorProps) {
         <div className="flex items-center justify-center gap-2">
           {visibleSteps.map((step, index) => {
             const stepNumber = index + 1
+            // A step is completed if it's before the current URL step
             const isCompleted = stepNumber < currentNumber
-            const isCurrent = step.id === currentStep
-            const isClickable = stepNumber <= currentNumber
+            // Current step based on URL
+            const isCurrent = step.id === displayStep
+            // Clickable if step is at or before the max server step
+            const isClickable = stepNumber <= serverStepNumber
 
             return (
               <div key={step.id} className="flex items-center">

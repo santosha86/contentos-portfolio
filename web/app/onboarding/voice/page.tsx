@@ -19,7 +19,7 @@ import {
   type PersonaType,
 } from "@/lib/onboarding"
 import { cn } from "@/lib/utils"
-import { AlertCircle, Volume2, Palette, Check, FileText, ChevronDown } from "lucide-react"
+import { AlertCircle, Volume2, Palette, Check, FileText, ChevronDown, Smile } from "lucide-react"
 
 export default function OnboardingVoicePage() {
   const router = useRouter()
@@ -28,6 +28,7 @@ export default function OnboardingVoicePage() {
   const [error, setError] = useState("")
   const [selectedTone, setSelectedTone] = useState<string>("")
   const [selectedStyle, setSelectedStyle] = useState<string>("")
+  const [useEmojis, setUseEmojis] = useState<boolean>(true)
   const [avoidText, setAvoidText] = useState("")
   const [samplePost, setSamplePost] = useState("")
   const [showSamplePost, setShowSamplePost] = useState(false)
@@ -60,6 +61,7 @@ export default function OnboardingVoicePage() {
             if (voice.tone) setSelectedTone(voice.tone)
             if (voice.style) setSelectedStyle(voice.style)
             if (voice.avoid) setAvoidText(voice.avoid)
+            if (voice.useEmojis !== undefined) setUseEmojis(voice.useEmojis === "true" || voice.useEmojis === true)
             if (voice.samplePost) {
               setSamplePost(voice.samplePost)
               setShowSamplePost(true)
@@ -91,6 +93,7 @@ export default function OnboardingVoicePage() {
         body: JSON.stringify({
           tone: selectedTone,
           style: selectedStyle,
+          useEmojis,
           avoid: avoidText.trim(),
           samplePost: samplePost.trim(),
         }),
@@ -213,6 +216,45 @@ export default function OnboardingVoicePage() {
                 )
               })}
             </div>
+          </div>
+
+          {/* Emoji preference */}
+          <div className="space-y-3">
+            <Label className="flex items-center gap-2">
+              <Smile className="h-4 w-4" />
+              Use emojis in content
+            </Label>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setUseEmojis(true)}
+                className={cn(
+                  "flex items-center gap-2 rounded-lg border px-4 py-2 text-sm transition-colors",
+                  useEmojis
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/50"
+                )}
+              >
+                {useEmojis && <Check className="h-4 w-4 text-primary" />}
+                Yes, include emojis
+              </button>
+              <button
+                type="button"
+                onClick={() => setUseEmojis(false)}
+                className={cn(
+                  "flex items-center gap-2 rounded-lg border px-4 py-2 text-sm transition-colors",
+                  !useEmojis
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/50"
+                )}
+              >
+                {!useEmojis && <Check className="h-4 w-4 text-primary" />}
+                No emojis
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Choose whether your AI-generated content should include emojis
+            </p>
           </div>
 
           {/* Avoid phrases */}

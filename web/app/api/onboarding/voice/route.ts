@@ -32,7 +32,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: true, skipped: true })
     }
 
-    const { tone, style, avoid, samplePost } = body
+    const { tone, style, useEmojis, avoid, samplePost } = body
 
     // Validate tone
     const validTones = VOICE_TONES.map((t) => t.id)
@@ -60,6 +60,7 @@ export async function PUT(request: NextRequest) {
       {
         tone,
         style: style || "",
+        useEmojis: useEmojis !== undefined ? String(useEmojis) : "true",
         avoid: avoid || "",
         samplePost: samplePost || "",
       },
