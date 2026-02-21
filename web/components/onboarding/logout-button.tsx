@@ -26,11 +26,10 @@ export function OnboardingLogoutButton() {
 
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       size="sm"
       onClick={handleLogout}
       disabled={loggingOut}
-      className="text-muted-foreground hover:text-foreground"
     >
       {loggingOut ? (
         <Loader2 className="h-4 w-4 animate-spin" />
