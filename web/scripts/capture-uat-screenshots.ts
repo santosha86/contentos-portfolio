@@ -10,10 +10,10 @@ import * as path from 'path'
 const BASE_URL = 'https://smautomation.vercel.app'
 const SCREENSHOT_DIR = './test-results/uat-screenshots'
 
-// Test account credentials
+// Test account credentials (set via env vars)
 const TEST_CREDENTIALS = {
-  email: 'santosh.achanta64@gmail.com',
-  password: '***REMOVED***',
+  email: process.env.UAT_EMAIL || 'user@example.com',
+  password: process.env.UAT_PASSWORD || 'ChangeMe123!',
 }
 
 // Pages to capture (unauthenticated)

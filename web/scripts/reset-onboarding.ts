@@ -6,7 +6,7 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 const supabase = createClient(supabaseUrl, supabaseKey)
 
 async function resetOnboarding() {
-  const email = "santosh.achanta64@gmail.com"
+  const email = process.env.RESET_USER_EMAIL || "user@example.com"
   
   // Get user ID
   const { data: user, error: userError } = await supabase
@@ -56,9 +56,7 @@ async function resetOnboarding() {
   }
   
   console.log("\nOnboarding reset complete!")
-  console.log("Login at https://smautomation.vercel.app with:")
-  console.log("  Email: santosh.achanta64@gmail.com")
-  console.log("  Password: ***REMOVED***")
+  console.log(`Login as ${email} with the password set during account creation.`)
 }
 
 resetOnboarding()

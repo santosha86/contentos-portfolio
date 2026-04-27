@@ -27,7 +27,7 @@ const TEST_ACCOUNTS: TestAccount[] = [
   {
     name: "Builder Test",
     email: "builder@test.com",
-    password: "***REMOVED***",
+    password: process.env.TEST_PASSWORD || "ChangeMe123!",
     persona: "builder",
     profession: "Full Stack Developer",
     industry: "SaaS / Startups",
@@ -36,7 +36,7 @@ const TEST_ACCOUNTS: TestAccount[] = [
   {
     name: "Thought Leader Test",
     email: "thoughtleader@test.com",
-    password: "***REMOVED***",
+    password: process.env.TEST_PASSWORD || "ChangeMe123!",
     persona: "thought-leader",
     profession: "VP of Engineering",
     industry: "Enterprise Technology",
@@ -45,7 +45,7 @@ const TEST_ACCOUNTS: TestAccount[] = [
   {
     name: "Career Pro Test",
     email: "career@test.com",
-    password: "***REMOVED***",
+    password: process.env.TEST_PASSWORD || "ChangeMe123!",
     persona: "career-professional",
     profession: "Senior Product Manager",
     industry: "FinTech",
@@ -54,7 +54,7 @@ const TEST_ACCOUNTS: TestAccount[] = [
   {
     name: "Personal Brand Test",
     email: "personalbrand@test.com",
-    password: "***REMOVED***",
+    password: process.env.TEST_PASSWORD || "ChangeMe123!",
     persona: "personal-brand",
     profession: "Data Scientist",
     industry: "AI / Machine Learning",

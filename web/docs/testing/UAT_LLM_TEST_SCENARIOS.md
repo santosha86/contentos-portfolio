@@ -730,14 +730,16 @@ Use this template to summarize test execution:
 
 ### Standard Test Accounts
 
-| Email | Password | Persona | Purpose |
-|-------|----------|---------|---------|
-| `builder-test@contentos.app` | `***REMOVED***` | Builder | UAT-01, UAT-02, UAT-14 |
-| `thoughtleader-test@contentos.app` | `***REMOVED***` | Thought Leader | UAT-14 |
-| `careerpro-test@contentos.app` | `***REMOVED***` | Career Professional | UAT-14 |
-| `minimal-test@contentos.app` | `***REMOVED***` | (none) | UAT-07 |
-| `ratelimit-test@contentos.app` | `***REMOVED***` | Builder | UAT-06 |
-| `admin@contentos.app` | `***REMOVED***` | Admin | UAT-15 |
+_(Passwords set via env vars: `TEST_PASSWORD` for test accounts, `ADMIN_PASSWORD` for admin)_
+
+| Email | Persona | Purpose |
+|-------|---------|---------|
+| `builder-test@contentos.app` | Builder | UAT-01, UAT-02, UAT-14 |
+| `thoughtleader-test@contentos.app` | Thought Leader | UAT-14 |
+| `careerpro-test@contentos.app` | Career Professional | UAT-14 |
+| `minimal-test@contentos.app` | (none) | UAT-07 |
+| `ratelimit-test@contentos.app` | Builder | UAT-06 |
+| `admin@contentos.app` | Admin | UAT-15 |
 
 ### Test Account Setup Checklist
 

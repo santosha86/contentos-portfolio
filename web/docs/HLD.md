@@ -1539,7 +1539,7 @@ __tests__/
 
 **Goal:** Validate if ContentOS AI actually helps users create better content before expanding to other personas.
 
-**Primary Test User:** `personalbrand@test.com` / `***REMOVED***`
+**Primary Test User:** `personalbrand@test.com` (password set via env vars)
 
 ### 26.2 Priya Persona Definition
 

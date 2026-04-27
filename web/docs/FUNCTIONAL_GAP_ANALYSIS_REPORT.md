@@ -704,7 +704,7 @@ P4-PRIYA-13: E2E validation test for Priya flow
 | Field | Value |
 |-------|-------|
 | Email | `personalbrand@test.com` |
-| Password | `***REMOVED***` |
+| Password | _set via `E2E_PASSWORD` env var_ |
 | Role | User (no Typefully posting) |
 
 ---

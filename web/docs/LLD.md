@@ -4834,7 +4834,7 @@ Respond with just the post content, no explanations.
 | Field | Value |
 |-------|-------|
 | Email | `personalbrand@test.com` |
-| Password | `***REMOVED***` |
+| Password | _set via `E2E_PASSWORD` env var_ |
 | Persona | `personal-brand` |
 | Profession | Data Scientist |
 | Industry | Tech |
@@ -4850,7 +4850,7 @@ test.describe("Priya E2E Flow", () => {
     // 1. Register as Priya
     await page.goto("/register")
     await page.fill('[name="email"]', "personalbrand@test.com")
-    await page.fill('[name="password"]', "***REMOVED***")
+    await page.fill('[name="password"]', process.env.E2E_PASSWORD || "")
     await page.click('button[type="submit"]')
 
     // 2. Complete profile

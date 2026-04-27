@@ -23,7 +23,7 @@ const SCREENSHOT_DIR = "./test-results/e2e/priya-screenshots"
 // Test user for Personal Brand Builder
 const PRIYA_USER = {
   email: `priya-brand-${Date.now()}@test.com`,
-  password: "***REMOVED***",
+  password: process.env.E2E_PASSWORD || "ChangeMe123!",
   name: "Priya Test User",
   profession: "Data Scientist",
   industry: "Technology / AI",

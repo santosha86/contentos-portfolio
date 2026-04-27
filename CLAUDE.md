@@ -187,9 +187,9 @@ Phase 4C: `P4C-01` to `P4C-10` (Testing + Deployment)
 
 | Account | Email | Password | Role | Notes |
 |---------|-------|----------|------|-------|
-| Admin | `admin@contentos.app` | `***REMOVED***` | Admin | System administration |
-| Owner | `santosh.achanta64@gmail.com` | `***REMOVED***` | User | Full Typefully access |
-| Test User | `personalbrand@test.com` | `***REMOVED***` | User | For testing Personal Brand |
+| Admin | `admin@contentos.app` | _set via env vars_ | Admin | System administration |
+| Owner | _set via env vars_ | _set via env vars_ | User | Full Typefully access |
+| Test User | `personalbrand@test.com` | _set via env vars_ | User | For testing Personal Brand |
 
 **Note:** Only Admin and Owner accounts can actually post to Typefully.
 
