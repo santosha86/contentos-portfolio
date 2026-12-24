@@ -16,7 +16,7 @@ const SPREADSHEET_ID = process.env.GOOGLE_SHEET_ID || ""
 // Admin account details
 const ADMIN_EMAIL = "santosh.achanta64@gmail.com"
 const ADMIN_NAME = "Santosh Achanta"
-const ADMIN_PASSWORD = "Admin@ContentOS2026" // Change this after first login!
+const ADMIN_PASSWORD = "xxxxxxxxxxx" // Change this after first login!
 
 async function main() {
   console.log("\n=== Creating Admin Account ===\n")
